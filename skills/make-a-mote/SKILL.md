@@ -110,5 +110,5 @@ console.log(`wrote ${out}`);
 - Exactly six fields: `format` (`backdrop-mote/1`), `name` (1 to 40 characters), `author` (up to 40), `size`, `fps`,
   `moods`. Nothing else in the file.
 - Exactly six moods, each 1 to 24 frames, each frame a PNG data URL exactly `size` by `size` pixels.
-- All frames together at most 2,000,000 characters.
+- All frames together at most 2,000,000 characters. One frame at most 65,536.
 - Pictures only. A Mote never contains code, links or anything but frames.

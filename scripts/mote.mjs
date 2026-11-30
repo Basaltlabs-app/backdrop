@@ -5,6 +5,7 @@ export const FORMAT = 'backdrop-mote/1';
 export const SIZES = [24, 32, 48, 64];
 export const MAX_FRAMES = 24;
 export const MAX_TOTAL = 2_000_000;
+export const MAX_FRAME = 65_536; // per frame: the first idle frame is copied into index.json as the preview
 export const MOODS = ['idle', 'busy', 'waiting', 'done', 'error', 'sleep'];
 export const LABELS = { idle: 'Idle', busy: 'Working', waiting: 'Needs you', done: 'Done', error: 'Error', sleep: 'Asleep' };
 const KEYS = ['format', 'name', 'author', 'size', 'fps', 'moods'];
@@ -55,6 +56,7 @@ export function validateMote(text) {
     const label = LABELS[mood];
     for (let i = 0; i < m[mood].length; i++) {
       const d = pngSize(m[mood][i]);
+      if (m[mood][i].length > MAX_FRAME) return no(`${label} frame ${i + 1} is over 64 KB. Pixel art at this size never is: save it without extra data.`);
       if (!d) return no(`${label} frame ${i + 1} is not a readable PNG.`);
       if (d.w !== o.size || d.h !== o.size) return no(`${label} frame ${i + 1} is ${d.w}x${d.h}, expected ${o.size}x${o.size}.`);
     }

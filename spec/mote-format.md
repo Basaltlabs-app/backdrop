@@ -23,7 +23,7 @@ Each mood is a list of 1 to 24 frames. Every frame is a PNG data URL: a string t
 `data:image/png;base64,` followed by the PNG file in base64. Each PNG must be exactly `size` by `size` pixels (the
 width and height in its IHDR header). Use transparency for the background: the app draws the Mote over the desktop.
 
-All frame strings together may be at most 2,000,000 characters (about 2 MB). Small pixel art is far below that.
+All frame strings together may be at most 2,000,000 characters (about 2 MB). Small pixel art is far below that. One frame may be at most 65,536 characters (64 KB), since the first idle frame is copied into the index as the preview.
 
 ## The moods
 

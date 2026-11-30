@@ -96,3 +96,14 @@ test('rejects invalid JSON', () => {
   assert.equal(err('[]'), 'That file is not a Mote pack.');
   assert.equal(err('null'), 'That file is not a Mote pack.');
 });
+
+test('a single frame over 64 KB is rejected (the first idle frame is copied into index.json)', () => {
+  const p = packObj();
+  p.moods.idle = [png(24, 24) + 'A'.repeat(70_000)];
+  const r = validateMote(JSON.stringify(p));
+  assert.equal(r.ok, false, 'expected a rejection');
+  assert.match(r.error, /Idle frame 1 is over 64 KB/);
+  const fine = packObj({ size: 64 });
+  fine.moods.idle = [png(64, 64, { noise: true })];
+  assert.equal(validateMote(JSON.stringify(fine)).ok, true);
+});
