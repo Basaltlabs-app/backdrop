@@ -1,0 +1,42 @@
+# Checks every pull request: tests, paths and ownership, file contents, and for theme entries the theme repo itself.
+# Read-only token, no secrets.
+name: check
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tests
+        run: npm test
+      - name: Paths, ownership and files
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: node scripts/check-pr.mjs "origin/$BASE_REF" "$AUTHOR"
+      - name: Find changed theme entries
+        id: themes
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          files=$(git diff --name-only --diff-filter=AMR "origin/$BASE_REF...HEAD" -- 'themes/*/*.json' | tr '\n' ' ')
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+      - name: Install Claude Code
+        if: steps.themes.outputs.files != ''
+        run: npm install -g @anthropic-ai/claude-code@2.1.150
+      - name: Theme repos
+        if: steps.themes.outputs.files != ''
+        env:
+          FILES: ${{ steps.themes.outputs.files }}
+        run: node scripts/check-themes.mjs $FILES

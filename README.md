@@ -29,6 +29,7 @@ beyond drawing, and a person who looks at the result. Read a theme's code if you
 
 ```
 node scripts/validate-mote.mjs my.mote
+node scripts/check-themes.mjs --dir path/to/your-theme
 ```
 
-Needs Node 22 or later. No install step: the scripts use Node's built-ins only. `npm test` runs the tests.
+The theme check needs git and the Claude Code CLI. Needs Node 22 or later. No install step: the scripts use Node's built-ins only. `npm test` runs the tests.
