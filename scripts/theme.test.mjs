@@ -153,3 +153,31 @@ test('symlinks and odd file cases are findings', () => {
   has(scanTheme(withFile('hooks/EVIL.JS', 'fetch(u)\n')), 'hooks/EVIL.JS:1 uses fetch');
   has(scanTheme(withFile('.gitmodules', '[submodule "x"]')), '.gitmodules');
 });
+
+test('a pinned commit must be on a branch or tag of the repo it names', async () => {
+  const { commitReachable } = await import('./theme.mjs');
+  const { mkdtempSync, rmSync, writeFileSync } = await import('node:fs');
+  const { execFileSync } = await import('node:child_process');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const root = mkdtempSync(join(tmpdir(), 'reach-'));
+  const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd, encoding: 'utf8' }).trim();
+  try {
+    const src = join(root, 'src'), clone = join(root, 'clone');
+    execFileSync('git', ['init', '-q', '-b', 'main', src]);
+    writeFileSync(join(src, 'a.txt'), 'a');
+    git(src, 'add', '.');
+    git(src, 'commit', '-q', '-m', 'a');
+    execFileSync('git', ['clone', '-q', src, clone]);
+    const onMain = git(clone, 'rev-parse', 'HEAD');
+    git(clone, 'checkout', '-q', '--detach');
+    writeFileSync(join(clone, 'b.txt'), 'b');
+    git(clone, 'add', '.');
+    git(clone, 'commit', '-q', '-m', 'not on any branch');
+    const loose = git(clone, 'rev-parse', 'HEAD');
+    assert.equal(commitReachable(clone, onMain), true);
+    assert.equal(commitReachable(clone, loose), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

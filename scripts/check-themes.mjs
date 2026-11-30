@@ -7,7 +7,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { validateThemeEntry } from './check.mjs';
-import { scanTheme, readTree, checkPreview } from './theme.mjs';
+import { scanTheme, readTree, checkPreview, commitReachable } from './theme.mjs';
 
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...opts });
 
@@ -56,6 +56,7 @@ function checkEntry(file) {
     } catch {
       return [`could not get ${repo} at ${sha}: is the repo public, and is the commit in it?`];
     }
+    if (!commitReachable(dir, sha)) return [`${sha} is not on a branch or tag of ${repo}; pin a commit that is in the repo itself, not only in a fork`];
     return checkDir(dir);
   } finally {
     rmSync(dir, { recursive: true, force: true });

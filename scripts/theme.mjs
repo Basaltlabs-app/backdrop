@@ -3,6 +3,7 @@
 // out. It is strict on purpose: names a theme never needs are findings wherever they appear in code, so renaming
 // the engine object or splitting a call over lines does not get past it. A person still reviews every theme.
 import { readdirSync, lstatSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
 const CODE = /\.(?:[cm]?[jt]sx?)$/i;
@@ -231,4 +232,11 @@ export function readTree(dir, prefix = '') {
     else out.push({ path: rel, text: TEXT.test(name) ? readFileSync(join(dir, rel), 'utf8') : '' });
   }
   return out;
+}
+
+/** True when sha is on a branch or tag of the clone in dir. A sha GitHub serves only through a fork or as a dangling
+ * commit is not part of the repo the entry names, even though a partial clone can still check it out. */
+export function commitReachable(dir, sha) {
+  const refs = execFileSync('git', ['-C', dir, 'for-each-ref', '--contains', sha, '--format=%(refname)', 'refs/remotes/origin', 'refs/tags'], { encoding: 'utf8' });
+  return refs.trim().length > 0;
 }
