@@ -110,3 +110,46 @@ test('preview must be 16:10 and at most 1 MB', () => {
   const big = Buffer.concat([buf(png(16, 10)), Buffer.alloc(1_048_577)]);
   has(checkPreview(big), '1 MB');
 });
+
+// Final review probes: plain code that must not get past the scan.
+const PROBES = [
+  ['renamed engine parameter', "on('ui.render', async (api, e, next) => { api.http.get(u) })\n", 'uses .http'],
+  ['chain across lines', 'export const a = ($) => $\n  .http.get(u)\n', 'uses .http'],
+  ['optional chaining', 'export const a = ($) => $?.http.get(u)\n', 'uses .http'],
+  ['unicode escape in a name', 'export const a = ($) => $.\\u0068ttp.get(u)\n', 'an escape outside a string'],
+  ['global.process', "global.process.getBuiltinModule('child_process')\n", 'uses global'],
+  ['bare process', 'const p = process\np.exit()\n', 'uses process'],
+  ['constructor trick', "(() => 0).constructor('return 1')()\n", 'uses constructor'],
+  ['tagged Function', 'Function`return 1`()\n', 'uses Function'],
+  ['aliased fetch', 'const f = fetch\nf(u)\n', 'uses fetch'],
+  ['import with no space', "import { execSync } from'node:child_process'\n", 'imports node:child_process'],
+  ['division after braces', 'a = {}/1; $.http.get(u) /1\n', 'uses .http'],
+  ['division after ++', 'i++/1; $.http.get(u) /1\n', 'uses .http'],
+  ['regex after void', "void /'/, $.http.get(u), '/'\n", 'uses .http'],
+  ['JSX closing tags', 'const x = <><i></i>{$.http.get(u)}<i></i></>\n', 'uses .http'],
+  ['apostrophe in JSX text', "const x = <p>it's {$.http.get(u)}</p>\n", 'does not close on its line'],
+  ['event name not written out', "const ev = 'prompt' + '.submit'\non(ev, async ($, e, next) => next(e))\n", 'event name that is not written out'],
+  ['on renamed', "export const r = ({ on: listen }) => listen('prompt.submit', f)\n", 'renames on'],
+  ['$.session beyond reading ids', 'export const a = ($) => $.session.transcript()\n', 'uses $.session.transcript'],
+];
+PROBES.push(['engine named something else', "on('ui.render', async (api, e, next) => next(e))\n", 'names the engine api']);
+for (const [name, src, want] of PROBES) test(`probe: ${name}`, () => has(scanTheme(code(src)), want));
+
+test('scene code that looks like engine code is not a finding', () => {
+  const scene = [
+    'const m = ROOT.exec(scene)?.[1]',
+    'const copper = max(one.tool, two.tool)',
+    'const put = (on: number, id: number) => on + id',
+    'const on = (top: number, h: number): boolean => top < h',
+    'const heap = on(W.a1, 3) || on(W.a2, 4)',
+    "on('ui.render', { component: 'Backdrop' }, async ($, e, next) => next(e))",
+    '',
+  ].join('\n');
+  assert.deepEqual(scanTheme(code(scene)), []);
+});
+
+test('symlinks and odd file cases are findings', () => {
+  has(scanTheme([...base(), { path: 'hooks/theme2.ts', text: '', link: true }]), 'hooks/theme2.ts is a symlink');
+  has(scanTheme(withFile('hooks/EVIL.JS', 'fetch(u)\n')), 'hooks/EVIL.JS:1 uses fetch');
+  has(scanTheme(withFile('.gitmodules', '[submodule "x"]')), '.gitmodules');
+});
