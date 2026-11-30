@@ -14,7 +14,8 @@ if (!base || !author) {
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 const changes = parseNameStatus(git('diff', '--name-status', '-z', '-M', `${base}...HEAD`));
 const tree = git('ls-files', '-z').split('\0').filter(Boolean);
-const maintainers = readFileSync('MAINTAINERS', 'utf8').split(/\r?\n/).map((s) => s.trim()).filter((s) => s && !s.startsWith('#'));
+// From the base branch, never the pull request's own copy: a pull request must not make its author a maintainer.
+const maintainers = git('show', `${base}:MAINTAINERS`).split(/\r?\n/).map((s) => s.trim()).filter((s) => s && !s.startsWith('#'));
 
 const errors = checkPr(changes, author, maintainers, (p) => readFileSync(p, 'utf8'), tree);
 if (errors.length) {
