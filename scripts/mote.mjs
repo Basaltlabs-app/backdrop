@@ -3,12 +3,12 @@
 
 export const FORMAT = 'backdrop-mote/1';
 export const SIZES = [24, 32, 48, 64];
-export const MAX_FRAMES = 24;
+export const MAX_FRAMES = 64;
 export const MAX_TOTAL = 2_000_000;
 export const MAX_FRAME = 65_536; // per frame: the first idle frame is copied into index.json as the preview
 export const MOODS = ['idle', 'busy', 'waiting', 'done', 'error', 'sleep'];
 export const LABELS = { idle: 'Idle', busy: 'Working', waiting: 'Needs you', done: 'Done', error: 'Error', sleep: 'Asleep' };
-const KEYS = ['format', 'name', 'author', 'size', 'fps', 'moods'];
+const KEYS = ['format', 'name', 'author', 'size', 'fps', 'moodFps', 'moods'];
 const PREFIX = 'data:image/png;base64,';
 const SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
 
@@ -31,12 +31,20 @@ export function validateMote(text) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return no('That file is not a Mote pack.');
   if (o.format !== FORMAT) return no(`Unknown format. Expected ${FORMAT}.`);
   for (const k of Object.keys(o)) {
-    if (!KEYS.includes(k)) return no(`Unknown field "${k}". A Mote pack holds only format, name, author, size, fps and moods.`);
+    if (!KEYS.includes(k)) return no(`Unknown field "${k}". A Mote pack holds only format, name, author, size, fps, moodFps and moods.`);
   }
   if (typeof o.name !== 'string' || !o.name.trim() || o.name.length > 40) return no('The name must be 1 to 40 characters.');
   if (typeof o.author !== 'string' || o.author.length > 40) return no('The author must be up to 40 characters.');
   if (typeof o.size !== 'number' || !SIZES.includes(o.size)) return no(`Size must be one of ${SIZES.join(', ')}.`);
   if (typeof o.fps !== 'number' || o.fps < 1 || o.fps > 24) return no('Frame rate must be 1 to 24.');
+  const mf = o.moodFps;
+  if (mf !== undefined) {
+    if (!mf || typeof mf !== 'object' || Array.isArray(mf)) return no('moodFps must be an object of moods and frame rates.');
+    for (const [k, v] of Object.entries(mf)) {
+      if (!MOODS.includes(k)) return no(`Unknown mood "${k}" in moodFps. The moods are idle, busy, waiting, done, error and sleep.`);
+      if (typeof v !== 'number' || v < 1 || v > 24) return no(`The frame rate for ${LABELS[k]} must be 1 to 24.`);
+    }
+  }
   const m = o.moods;
   if (!m || typeof m !== 'object' || Array.isArray(m)) return no('The pack has no moods.');
   for (const k of Object.keys(m)) {
@@ -63,5 +71,5 @@ export function validateMote(text) {
   }
   const moods = {};
   for (const mood of MOODS) moods[mood] = m[mood].slice();
-  return { ok: true, pack: { format: FORMAT, name: o.name.trim(), author: o.author.trim(), size: o.size, fps: o.fps, moods } };
+  return { ok: true, pack: { format: FORMAT, name: o.name.trim(), author: o.author.trim(), size: o.size, fps: o.fps, ...(mf ? { moodFps: { ...mf } } : {}), moods } };
 }

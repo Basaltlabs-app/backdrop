@@ -104,3 +104,9 @@ test('keepStamp keeps the old time when nothing else changed', () => {
   assert.equal(keepStamp(changed, prev).updated, NOW);
   assert.equal(keepStamp(same, null).updated, NOW);
 });
+
+test('a Mote entry carries moodFps when the pack has it', () => {
+  const text = packText({ moodFps: { sleep: 2 } });
+  const idx = buildIndex(input({ motes: [{ path: 'motes/mira/pebble.mote', text, commit: 'f'.repeat(40), added: '2026-11-29' }] }));
+  assert.deepEqual(idx.motes[0].moodFps, { sleep: 2 });
+});

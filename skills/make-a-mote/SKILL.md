@@ -12,8 +12,10 @@ Backdrop registry (github.com/basaltlabs/backdrop). Read it first if you can.
 ## Steps
 
 1. **Pick a size and a speed.** `size` is 24, 32, 48 or 64 pixels square. Small is easier to read: 24 or 32 suits
-   most characters. `fps` is 1 to 24; 6 to 10 feels alive without being busy.
-2. **Plan each mood as a few frames.** Six moods, each 1 to 24 frames (2 to 8 is plenty):
+   most characters. `fps` is 1 to 24; 6 to 10 feels alive without being busy. A mood can have its own speed in
+   `moodFps`, for example `{ "sleep": 3 }` for a slow breath.
+2. **Plan each mood as a few frames.** Six moods, each 1 to 64 frames. 2 to 8 is plenty for most; a mood can loop longer with its own
+   speed in `moodFps`:
    - `idle`: nothing going on. Breathing, blinking.
    - `busy`: Claude is working. A loop: bobbing, typing, spinning.
    - `waiting`: a question or permission prompt is waiting. Get attention: a wave, a raised sign.
@@ -107,8 +109,8 @@ console.log(`wrote ${out}`);
 
 ## Rules to keep
 
-- Exactly six fields: `format` (`backdrop-mote/1`), `name` (1 to 40 characters), `author` (up to 40), `size`, `fps`,
-  `moods`. Nothing else in the file.
-- Exactly six moods, each 1 to 24 frames, each frame a PNG data URL exactly `size` by `size` pixels.
+- Six fields: `format` (`backdrop-mote/1`), `name` (1 to 40 characters), `author` (up to 40), `size`, `fps`,
+  `moods`, plus the optional `moodFps` (mood keys to speeds 1 to 24). Nothing else in the file.
+- Exactly six moods, each 1 to 64 frames, each frame a PNG data URL exactly `size` by `size` pixels.
 - All frames together at most 2,000,000 characters. One frame at most 65,536.
 - Pictures only. A Mote never contains code, links or anything but frames.

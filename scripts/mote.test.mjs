@@ -47,13 +47,20 @@ test('rejects fps 0 and 25', () => {
 test('rejects a missing mood', () => {
   const p = packObj();
   delete p.moods.sleep;
-  assert.match(err(p), /Asleep needs 1 to 24 frames/);
+  assert.match(err(p), /Asleep needs 1 to 64 frames/);
 });
 
-test('rejects 25 frames', () => {
+test('accepts 64 frames in a mood', () => {
   const p = packObj();
-  p.moods.busy = Array(25).fill(png(24, 24));
-  assert.equal(err(p), 'Working needs 1 to 24 frames.');
+  p.moods.busy = Array(64).fill(png(24, 24));
+  const r = validateMote(JSON.stringify(p));
+  assert.equal(r.ok, true, r.error);
+});
+
+test('rejects 65 frames', () => {
+  const p = packObj();
+  p.moods.busy = Array(65).fill(png(24, 24));
+  assert.equal(err(p), 'Working needs 1 to 64 frames.');
 });
 
 test('rejects non-PNG frame', () => {
@@ -106,4 +113,21 @@ test('a single frame over 64 KB is rejected (the first idle frame is copied into
   const fine = packObj({ size: 64 });
   fine.moods.idle = [png(64, 64, { noise: true })];
   assert.equal(validateMote(JSON.stringify(fine)).ok, true);
+});
+
+test('moodFps sets a speed per mood and is kept', () => {
+  const r = validateMote(packText({ moodFps: { sleep: 2, busy: 24 } }));
+  assert.equal(r.ok, true, r.error);
+  assert.deepEqual(r.pack.moodFps, { sleep: 2, busy: 24 });
+  assert.equal('moodFps' in validateMote(packText()).pack, false);
+});
+
+test('rejects a moodFps key that is not a mood', () => {
+  assert.equal(err(packObj({ moodFps: { dance: 4 } })), 'Unknown mood "dance" in moodFps. The moods are idle, busy, waiting, done, error and sleep.');
+});
+
+test('rejects a moodFps value outside 1 to 24', () => {
+  assert.equal(err(packObj({ moodFps: { idle: 0 } })), 'The frame rate for Idle must be 1 to 24.');
+  assert.equal(err(packObj({ moodFps: { done: '8' } })), 'The frame rate for Done must be 1 to 24.');
+  assert.equal(err(packObj({ moodFps: [4] })), 'moodFps must be an object of moods and frame rates.');
 });

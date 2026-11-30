@@ -24,7 +24,7 @@ export function buildIndex({ motes = [], themes = [], makers = [], profiles = {}
     if (!r.ok) { skipped.push({ path: f.path, error: r.error }); continue; }
     const p = r.pack;
     moteOut.push({
-      id: `${c.handle}/${c.id}`, name: p.name, author: c.handle, size: p.size, fps: p.fps, path: f.path,
+      id: `${c.handle}/${c.id}`, name: p.name, author: c.handle, size: p.size, fps: p.fps, ...(p.moodFps ? { moodFps: p.moodFps } : {}), path: f.path,
       commit: f.commit, sha256: createHash('sha256').update(f.text).digest('hex'), added: f.added || day, preview: p.moods.idle[0],
     });
   }
