@@ -1,0 +1,34 @@
+# Backdrop registry
+
+Themes and Motes for [Backdrop](https://backdrop.dev), shared by the people who made them.
+
+- `motes/<handle>/<slug>.mote`: a Mote, a small pixel companion. Pictures only. See `spec/mote-format.md`.
+- `themes/<handle>/<theme-id>.json`: a pointer to a theme in its maker's own repo, pinned to one commit.
+- `makers/<handle>.json`: optional, a line about you and your site.
+- `index.json` and `.claude-plugin/marketplace.json`: written by a bot after each merge. Do not edit them.
+
+`<handle>` is your GitHub login. A pull request may only change files under its author's handle.
+
+## Install themes
+
+```
+/plugin marketplace add basaltlabs/backdrop
+/plugin install <theme-id>@backdrop
+```
+
+Then run `/<theme-id>` in Claude Code to turn the theme on.
+
+## Publish
+
+Open a pull request that adds your file. A check runs on it, then a person looks at it. Merged means published.
+
+Themes run with your permissions in Claude Code. The rules for themes are checked in review: a scan for anything
+beyond drawing, and a person who looks at the result. Read a theme's code if you want to be sure.
+
+## Check a file yourself
+
+```
+node scripts/validate-mote.mjs my.mote
+```
+
+Needs Node 22 or later. No install step: the scripts use Node's built-ins only. `npm test` runs the tests.
