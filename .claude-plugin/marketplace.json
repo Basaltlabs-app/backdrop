@@ -4,5 +4,15 @@
     "name": "Basalt Labs"
   },
   "description": "Animated themes for Claude Code, from the Backdrop community.",
-  "plugins": []
+  "plugins": [
+    {
+      "name": "deep-signal",
+      "source": {
+        "source": "github",
+        "repo": "Basaltlabs-app/backdrop-deep-signal",
+        "sha": "9cbed5290dd067e1abf169955cd9252caa1fb904"
+      },
+      "description": "Deep Signal by Basaltlabs-app"
+    }
+  ]
 }
