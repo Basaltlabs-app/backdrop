@@ -42,7 +42,7 @@ test('the minimal file in the spec is valid', () => {
 
 test('the format spec and skill name every rule', () => {
   const spec = read('spec/mote-format.md'), skill = read('skills/make-a-mote/SKILL.md');
-  for (const word of ['backdrop-mote/1', '24, 32, 48', '1 to 24', '2,000,000', 'IHDR', 'Needs you', 'Asleep']) assert.ok(spec.includes(word), `spec mentions ${word}`);
+  for (const word of ['backdrop-mote/1', '24, 32, 48', '1 to 30', '4,000,000', 'IHDR', 'Needs you', 'Asleep']) assert.ok(spec.includes(word), `spec mentions ${word}`);
   assert.match(skill, /^---\nname: make-a-mote\ndescription: .+\n---\n/);
   assert.ok(skill.includes('node scripts/validate-mote.mjs'), 'skill says how to check');
 });

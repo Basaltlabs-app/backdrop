@@ -104,7 +104,7 @@ test('checkPr reads and validates changed files', () => {
   };
   const changes = Object.keys(files).map((path) => ({ status: 'A', path }));
   const e = checkPr(changes, 'mira', M, (p) => files[p]);
-  assert.deepEqual(e, ['motes/mira/bad.mote: Frame rate must be 1 to 24.']);
+  assert.deepEqual(e, ['motes/mira/bad.mote: Frame rate must be 1 to 30.']);
 });
 
 test('checkPr reports a missing file instead of crashing', () => {

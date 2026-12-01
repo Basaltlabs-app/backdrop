@@ -3,8 +3,8 @@
 
 export const FORMAT = 'backdrop-mote/1';
 export const SIZES = [24, 32, 48, 64];
-export const MAX_FRAMES = 64;
-export const MAX_TOTAL = 2_000_000;
+export const MAX_FRAMES = 240;
+export const MAX_TOTAL = 4_000_000;
 export const MAX_FRAME = 65_536; // per frame: the first idle frame is copied into index.json as the preview
 export const MOODS = ['idle', 'busy', 'waiting', 'done', 'error', 'sleep'];
 export const LABELS = { idle: 'Idle', busy: 'Working', waiting: 'Needs you', done: 'Done', error: 'Error', sleep: 'Asleep' };
@@ -36,13 +36,13 @@ export function validateMote(text) {
   if (typeof o.name !== 'string' || !o.name.trim() || o.name.length > 40) return no('The name must be 1 to 40 characters.');
   if (typeof o.author !== 'string' || o.author.length > 40) return no('The author must be up to 40 characters.');
   if (typeof o.size !== 'number' || !SIZES.includes(o.size)) return no(`Size must be one of ${SIZES.join(', ')}.`);
-  if (typeof o.fps !== 'number' || o.fps < 1 || o.fps > 24) return no('Frame rate must be 1 to 24.');
+  if (typeof o.fps !== 'number' || o.fps < 1 || o.fps > 30) return no('Frame rate must be 1 to 30.');
   const mf = o.moodFps;
   if (mf !== undefined) {
     if (!mf || typeof mf !== 'object' || Array.isArray(mf)) return no('moodFps must be an object of moods and frame rates.');
     for (const [k, v] of Object.entries(mf)) {
       if (!MOODS.includes(k)) return no(`Unknown mood "${k}" in moodFps. The moods are idle, busy, waiting, done, error and sleep.`);
-      if (typeof v !== 'number' || v < 1 || v > 24) return no(`The frame rate for ${LABELS[k]} must be 1 to 24.`);
+      if (typeof v !== 'number' || v < 1 || v > 30) return no(`The frame rate for ${LABELS[k]} must be 1 to 30.`);
     }
   }
   const m = o.moods;
@@ -59,7 +59,7 @@ export function validateMote(text) {
       total += s.length;
     }
   }
-  if (total > MAX_TOTAL) return no('The pack is over 2 MB. Use fewer or smaller frames.');
+  if (total > MAX_TOTAL) return no('The pack is over 4 MB. Use fewer or smaller frames.');
   for (const mood of MOODS) {
     const label = LABELS[mood];
     for (let i = 0; i < m[mood].length; i++) {

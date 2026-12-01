@@ -12,9 +12,9 @@ Backdrop registry (github.com/Basaltlabs-app/backdrop). Read it first if you can
 ## Steps
 
 1. **Pick a size and a speed.** `size` is 24, 32, 48 or 64 pixels square. Small is easier to read: 24 or 32 suits
-   most characters. `fps` is 1 to 24; 6 to 10 feels alive without being busy. A mood can have its own speed in
+   most characters. `fps` is 1 to 30; 6 to 10 feels alive without being busy. A mood can have its own speed in
    `moodFps`, for example `{ "sleep": 3 }` for a slow breath.
-2. **Plan each mood as a few frames.** Six moods, each 1 to 64 frames. 2 to 8 is plenty for most; a mood can loop longer with its own
+2. **Plan each mood as a few frames.** Six moods, each 1 to 240 frames. 2 to 8 is plenty for most; a mood can loop longer with its own
    speed in `moodFps`:
    - `idle`: nothing going on. Breathing, blinking.
    - `busy`: Claude is working. A loop: bobbing, typing, spinning.
@@ -44,7 +44,7 @@ import { writeFileSync } from 'node:fs';
 const NAME = 'Pebble';
 const AUTHOR = 'Your name';
 const SIZE = 24; // 24, 32, 48 or 64
-const FPS = 8; // 1 to 24
+const FPS = 8; // 1 to 30
 
 // '.' is see-through. Every other character used in a grid must be in the palette.
 const PALETTE = { k: '#16161a', w: '#f2f2ee', g: '#d4ff3a', r: '#ff5a4f', z: '#8a8a99' };
@@ -110,7 +110,7 @@ console.log(`wrote ${out}`);
 ## Rules to keep
 
 - Six fields: `format` (`backdrop-mote/1`), `name` (1 to 40 characters), `author` (up to 40), `size`, `fps`,
-  `moods`, plus the optional `moodFps` (mood keys to speeds 1 to 24). Nothing else in the file.
-- Exactly six moods, each 1 to 64 frames, each frame a PNG data URL exactly `size` by `size` pixels.
+  `moods`, plus the optional `moodFps` (mood keys to speeds 1 to 30). Nothing else in the file.
+- Exactly six moods, each 1 to 240 frames, each frame a PNG data URL exactly `size` by `size` pixels.
 - All frames together at most 2,000,000 characters. One frame at most 65,536.
 - Pictures only. A Mote never contains code, links or anything but frames.

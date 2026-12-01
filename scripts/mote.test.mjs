@@ -40,27 +40,27 @@ test('rejects size 40', () => {
 });
 
 test('rejects fps 0 and 25', () => {
-  assert.equal(err(packObj({ fps: 0 })), 'Frame rate must be 1 to 24.');
-  assert.equal(err(packObj({ fps: 25 })), 'Frame rate must be 1 to 24.');
+  assert.equal(err(packObj({ fps: 0 })), 'Frame rate must be 1 to 30.');
+  assert.equal(err(packObj({ fps: 31 })), 'Frame rate must be 1 to 30.');
 });
 
 test('rejects a missing mood', () => {
   const p = packObj();
   delete p.moods.sleep;
-  assert.match(err(p), /Asleep needs 1 to 64 frames/);
+  assert.match(err(p), /Asleep needs 1 to 240 frames/);
 });
 
-test('accepts 64 frames in a mood', () => {
+test('accepts 240 frames in a mood', () => {
   const p = packObj();
-  p.moods.busy = Array(64).fill(png(24, 24));
+  p.moods.busy = Array(240).fill(png(24, 24));
   const r = validateMote(JSON.stringify(p));
   assert.equal(r.ok, true, r.error);
 });
 
-test('rejects 65 frames', () => {
+test('rejects 241 frames', () => {
   const p = packObj();
-  p.moods.busy = Array(65).fill(png(24, 24));
-  assert.equal(err(p), 'Working needs 1 to 64 frames.');
+  p.moods.busy = Array(241).fill(png(24, 24));
+  assert.equal(err(p), 'Working needs 1 to 240 frames.');
 });
 
 test('rejects non-PNG frame', () => {
@@ -81,11 +81,11 @@ test('rejects a frame that is not a readable PNG', () => {
   assert.equal(err(p), 'Error frame 2 is not a readable PNG.');
 });
 
-test('rejects over 2 MB', () => {
+test('rejects over 4 MB', () => {
   // Right-sized, incompressible frames, so only the total can fail.
   const moods = {};
-  for (const m of MOOD_KEYS) moods[m] = Array.from({ length: 24 }, () => png(64, 64, { noise: true }));
-  assert.equal(err(packObj({ size: 64, moods })), 'The pack is over 2 MB. Use fewer or smaller frames.');
+  for (const m of MOOD_KEYS) moods[m] = Array.from({ length: 48 }, () => png(64, 64, { noise: true }));
+  assert.equal(err(packObj({ size: 64, moods })), 'The pack is over 4 MB. Use fewer or smaller frames.');
 });
 
 test('rejects extra top-level key script', () => {
@@ -126,8 +126,8 @@ test('rejects a moodFps key that is not a mood', () => {
   assert.equal(err(packObj({ moodFps: { dance: 4 } })), 'Unknown mood "dance" in moodFps. The moods are idle, busy, waiting, done, error and sleep.');
 });
 
-test('rejects a moodFps value outside 1 to 24', () => {
-  assert.equal(err(packObj({ moodFps: { idle: 0 } })), 'The frame rate for Idle must be 1 to 24.');
-  assert.equal(err(packObj({ moodFps: { done: '8' } })), 'The frame rate for Done must be 1 to 24.');
+test('rejects a moodFps value outside 1 to 30', () => {
+  assert.equal(err(packObj({ moodFps: { idle: 0 } })), 'The frame rate for Idle must be 1 to 30.');
+  assert.equal(err(packObj({ moodFps: { done: '8' } })), 'The frame rate for Done must be 1 to 30.');
   assert.equal(err(packObj({ moodFps: [4] })), 'moodFps must be an object of moods and frame rates.');
 });

@@ -16,15 +16,15 @@ One JSON object, UTF-8, with exactly these six fields and nothing else:
 | `name` | string | 1 to 40 characters, not only spaces. |
 | `author` | string | Up to 40 characters. May be empty. Shown as written; the registry lists your GitHub login as the maker. |
 | `size` | number | Frame width and height in pixels: one of 24, 32, 48 or 64. |
-| `fps` | number | Frames per second, 1 to 24. The speed for every mood without its own. |
-| `moodFps` | object | Optional. A speed for some moods: keys are mood keys, values 1 to 24, for example `{ "sleep": 3 }`. |
+| `fps` | number | Frames per second, 1 to 30. The speed for every mood without its own. |
+| `moodFps` | object | Optional. A speed for some moods: keys are mood keys, values 1 to 30, for example `{ "sleep": 3 }`. |
 | `moods` | object | Exactly the six moods below, each a list of frames. |
 
-Each mood is a list of 1 to 64 frames. Every frame is a PNG data URL: a string that starts with
+Each mood is a list of 1 to 240 frames. Every frame is a PNG data URL: a string that starts with
 `data:image/png;base64,` followed by the PNG file in base64. Each PNG must be exactly `size` by `size` pixels (the
 width and height in its IHDR header). Use transparency for the background: the app draws the Mote over the desktop.
 
-All frame strings together may be at most 2,000,000 characters (about 2 MB). Small pixel art is far below that. One frame may be at most 65,536 characters (64 KB), since the first idle frame is copied into the index as the preview.
+All frame strings together may be at most 4,000,000 characters (about 4 MB). Small pixel art is far below that. One frame may be at most 65,536 characters (64 KB), since the first idle frame is copied into the index as the preview.
 
 ## The moods
 
