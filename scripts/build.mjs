@@ -84,7 +84,7 @@ export function buildMarketplace(index) {
     owner: { name: 'Basalt Labs' },
     description: 'Animated themes for Claude Code, from the Backdrop community.',
     plugins: index.themes
-      .map((t) => ({ name: t.id, source: { source: 'github', repo: t.repo, sha: t.sha }, description: `${t.name} by ${t.author}` }))
+      .map((t) => ({ name: t.id, source: { source: 'url', url: `https://github.com/${t.repo}.git`, sha: t.sha }, description: `${t.name} by ${t.author}` }))
       .sort((a, b) => (a.name < b.name ? -1 : 1)),
   };
 }
