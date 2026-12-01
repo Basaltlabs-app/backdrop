@@ -12,7 +12,7 @@ Themes and Motes for [Backdrop](https://backdrop.dev), shared by the people who 
 ## Install themes
 
 ```
-/plugin marketplace add basaltlabs/backdrop
+/plugin marketplace add Basaltlabs-app/backdrop
 /plugin install <theme-id>@backdrop
 ```
 
