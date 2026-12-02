@@ -1,9 +1,10 @@
 {
   "version": 1,
-  "updated": "2026-12-01T10:53:04Z",
+  "updated": "2026-12-02T14:50:42Z",
   "makers": [
     {
       "handle": "Basaltlabs-app",
+      "name": "basaltlabs",
       "avatar": "https://avatars.githubusercontent.com/u/273916896?v=4",
       "since": "2026-12"
     }
