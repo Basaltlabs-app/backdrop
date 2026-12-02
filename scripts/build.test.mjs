@@ -67,8 +67,16 @@ test('marketplace pins sha', () => {
     name: 'backdrop',
     owner: { name: 'Basalt Labs' },
     description: 'Animated themes for Claude Code, from the Backdrop community.',
-    plugins: [{ name: 'night-train', source: { source: 'url', url: 'https://github.com/mira/night-train.git', sha: SHA }, description: 'Night Train by mira' }],
+    plugins: [
+      { name: 'backdrop', source: './plugins/backdrop', description: 'Backdrop themes by Basalt Labs: Still Pond and Coastal. /backdrop list' },
+      { name: 'night-train', source: { source: 'url', url: 'https://github.com/mira/night-train.git', sha: SHA }, description: 'Night Train by mira' },
+    ],
   });
+});
+
+test('marketplace keeps the in-repo plugin with no themes', () => {
+  const m = buildMarketplace(buildIndex(input({})));
+  assert.deepEqual(m.plugins.map((p) => [p.name, p.source]), [['backdrop', './plugins/backdrop']]);
 });
 
 test('invalid files skipped', () => {

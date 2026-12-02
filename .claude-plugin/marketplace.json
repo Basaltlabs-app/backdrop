@@ -6,6 +6,11 @@
   "description": "Animated themes for Claude Code, from the Backdrop community.",
   "plugins": [
     {
+      "name": "backdrop",
+      "source": "./plugins/backdrop",
+      "description": "Backdrop themes by Basalt Labs: Still Pond and Coastal. /backdrop list"
+    },
+    {
       "name": "deep-signal",
       "source": {
         "source": "url",
