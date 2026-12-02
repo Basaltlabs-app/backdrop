@@ -131,7 +131,8 @@ function slice(F: Fish, u: number, inner: string): string {
 /** A koi: tail and fins first, the body over them, then the eyes. Fills go through --k so a shadow can recolour it. */
 function koi(F: Fish): string {
   const du = 0.025
-  const len = du * F.L * C * 2.2
+  // Long enough to overlap the next slice even where the loop runs fastest and delays round two ticks apart.
+  const len = du * F.L * C * 3
   const rect = (x0: number, x1: number, y0: number, y1: number, cls: string) =>
     `<rect x="${num(x0, 2)}" y="${num(y0, 3)}" width="${num(x1 - x0, 2)}" height="${num(y1 - y0, 3)}" class="${cls}"/>`
   let tail = ''
@@ -336,6 +337,9 @@ function layoutRules(): string {
     })
     if (v.turn !== undefined) {
       rules += `.lay{transform:translate(${VW / 2}px,${VH / 2}px) rotate(90deg) scale(${v.turn}) translate(-756px,-450px)}`
+    } else if (v.a > VW / VH) {
+      // A wide window: the canvas sizes the koi by the shorter side, so they shrink with it.
+      rules += `.lay{transform:translate(${VW / 2}px,${VH / 2}px) scale(${num(k, 3)}) translate(${-VW / 2}px,${-VH / 2}px)}`
     }
     css += `@media ${v.q}{${rules}}`
   }

@@ -90,9 +90,10 @@ export function cellRules(w: number, h: number, cls: string, extra = 1): string 
     const next = ups[i + 1] ?? s * 1.15
     css += `@media (min-width:${Math.round(w * s)}px),(min-height:${Math.round(h * s)}px){.${cls}{transform:scale(${num(extra / Math.sqrt(s * next))})}}`
   })
+  // Below the scene's own size: both sides strictly under, so a window of exactly that size keeps scale 1.
   let hi = 1
   for (const s of downs) {
-    css += `@media (max-width:${Math.round(w * hi)}px) and (max-height:${Math.round(h * hi)}px){.${cls}{transform:scale(${num(extra / Math.sqrt(hi * s))})}}`
+    css += `@media (max-width:${num(w * hi - 0.02, 2)}px) and (max-height:${num(h * hi - 0.02, 2)}px){.${cls}{transform:scale(${num(extra / Math.sqrt(hi * s))})}}`
     hi = s
   }
   return css
