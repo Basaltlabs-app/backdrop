@@ -1,0 +1,9 @@
+{
+  "name": "backdrop",
+  "version": "0.1.0",
+  "description": "Animated dithered backdrops for Claude Desktop: Still Pond (koi) and Coastal. /backdrop <name> to apply, /backdrop list, /backdrop off.",
+  "author": { "name": "Backdrop", "email": "admin@backdrop.dev" },
+  "homepage": "https://backdrop.dev",
+  "license": "MIT",
+  "keywords": ["theme", "backdrop", "dither"]
+}

@@ -66,6 +66,10 @@ test('sha must be 40 hex', () => {
   has(validateThemeEntry(entry({ sha: SHA.toUpperCase() }), 'night-train'), 'sha');
 });
 
+test('reserved theme id', () => {
+  has(validateThemeEntry(entry({ command: '/backdrop' }), 'backdrop'), 'reserved');
+});
+
 test('command must match file', () => {
   has(validateThemeEntry(entry(), 'night'), 'command must be /night');
 });

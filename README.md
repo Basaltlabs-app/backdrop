@@ -5,6 +5,7 @@ Themes and Motes for [Backdrop](https://backdrop.dev), shared by the people who 
 - `motes/<handle>/<slug>.mote`: a Mote, a small pixel companion. Pictures only. See `spec/mote-format.md`.
 - `themes/<handle>/<theme-id>.json`: a pointer to a theme in its maker's own repo, pinned to one commit.
 - `makers/<handle>.json`: optional, a line about you and your site.
+- `plugins/backdrop/`: Backdrop's own theme plugin, installed from this repo by a relative path. Maintainers only.
 - `index.json` and `.claude-plugin/marketplace.json`: written by a bot after each merge. Do not edit them.
 
 `<handle>` is your GitHub login. A pull request may only change files under its author's handle.
@@ -17,6 +18,15 @@ Themes and Motes for [Backdrop](https://backdrop.dev), shared by the people who 
 ```
 
 Then run `/<theme-id>` in Claude Code to turn the theme on.
+
+Backdrop's own themes come as one plugin that lives in this repo, `plugins/backdrop/`:
+
+```
+/plugin install backdrop@backdrop
+/backdrop koi
+```
+
+`/backdrop list` names its themes; see `plugins/backdrop/README.md`.
 
 ## Publish
 

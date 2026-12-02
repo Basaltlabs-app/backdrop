@@ -181,3 +181,8 @@ test('a pinned commit must be on a branch or tag of the repo it names', async ()
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('the in-repo backdrop plugin passes the draw-only scan', () => {
+  const dir = fileURLToPath(new URL('../plugins/backdrop', import.meta.url));
+  assert.deepEqual(scanTheme(readTree(dir)), []);
+});
