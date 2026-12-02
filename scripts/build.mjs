@@ -82,7 +82,7 @@ export function buildIndex({ motes = [], themes = [], makers = [], profiles = {}
  * Their names are reserved, so no theme entry can take one (see RESERVED in check.mjs).
  */
 export const LOCAL_PLUGINS = [
-  { name: 'backdrop', source: './plugins/backdrop', description: 'Backdrop themes by Basalt Labs: Still Pond and Coastal. /backdrop list' },
+  { name: 'backdrop', displayName: 'Backdrops', source: './plugins/backdrop', description: 'Backdrop themes by Basalt Labs: Still Pond and Coastal. /backdrop list' },
 ];
 
 /** The Claude Code marketplace: Backdrop's own plugins, then one plugin per theme, pinned to its reviewed commit. */
