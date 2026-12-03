@@ -14,10 +14,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # Checked out with the publish deploy key, so the push below may bypass the rules on main
+      # (pull requests and passing checks) that every other push must follow.
       - uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 0
+          ssh-key: ${{ secrets.PUBLISH_DEPLOY_KEY }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
