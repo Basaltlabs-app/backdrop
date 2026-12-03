@@ -8,6 +8,9 @@
 import type { EngineInterface, Register } from 'claude-code'
 
 import { COASTAL } from './scenes/coastal'
+import { DUSK_CRESCENT, DUSK_CRESCENT_GLASS } from './scenes/dusk-crescent'
+import { FALL_FOX, FALL_FOX_GLASS } from './scenes/fall-fox'
+import { PINE_HOLLOW, PINE_HOLLOW_GLASS } from './scenes/pine-hollow'
 import { STILL_POND } from './scenes/still-pond'
 
 const PLUGIN = 'backdrop'
@@ -35,6 +38,30 @@ const THEMES: Theme[] = [
     names: ['coast'],
     scene: COASTAL,
     glass: { blur: 20, tint: '#021626', opacity: 0.52 },
+  },
+  {
+    id: 'pine-hollow',
+    title: 'Pine Hollow',
+    blurb: 'arctic foxes in a snowy pine wood at blue hour, a shooting star now and then',
+    names: ['pine', 'pines', 'snow', 'winter', 'arctic fox', 'snow fox'],
+    scene: PINE_HOLLOW,
+    glass: PINE_HOLLOW_GLASS,
+  },
+  {
+    id: 'dusk-crescent',
+    title: 'Dusk Crescent',
+    blurb: 'pink clouds in a purple sky deepening to blue, stars and a thin crescent moon',
+    names: ['dusk', 'crescent', 'moon', 'night sky', 'night'],
+    scene: DUSK_CRESCENT,
+    glass: DUSK_CRESCENT_GLASS,
+  },
+  {
+    id: 'fall-fox',
+    title: 'Fall Fox',
+    blurb: 'a red fox asleep in a beech wood at golden hour, leaves drifting down',
+    names: ['fox', 'fall', 'autumn', 'foliage'],
+    scene: FALL_FOX,
+    glass: FALL_FOX_GLASS,
   },
 ]
 

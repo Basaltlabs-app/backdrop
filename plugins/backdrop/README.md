@@ -5,6 +5,12 @@ window.
 
 - **Still Pond** (`still-pond`, also `koi` or `pond`): two kohaku koi circling under lily pads, slow rings on the water.
 - **Coastal** (`coastal`): light rays and caustics from the surface, kelp at the edges, bubbles rising over the sand.
+- **Pine Hollow** (`pine-hollow`, also `snow` or `pine`): arctic foxes resting in a snowy pine wood at blue hour, a
+  small shooting star now and then.
+- **Dusk Crescent** (`dusk-crescent`, also `moon` or `dusk`): pink clouds drifting through a purple sky that deepens
+  to blue, stars and a thin crescent moon.
+- **Fall Fox** (`fall-fox`, also `fox` or `autumn`): a red fox asleep in a beech wood at golden hour, leaves drifting
+  down.
 
 ## Install
 
