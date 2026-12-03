@@ -9,7 +9,7 @@
       "name": "backdrop",
       "displayName": "Backdrops",
       "source": "./plugins/backdrop",
-      "description": "Backdrop themes by Basalt Labs: Still Pond and Coastal. /backdrop list"
+      "description": "Backdrop themes by Basalt Labs: Still Pond, Coastal, Pine Hollow, Dusk Crescent and Fall Fox. /backdrop list"
     },
     {
       "name": "deep-signal",
