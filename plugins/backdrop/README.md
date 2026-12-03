@@ -1,5 +1,7 @@
 # Backdrop
 
+![The Backdrop themes](preview.png)
+
 Animated themes for Claude Desktop from [Backdrop](https://backdrop.dev), drawn in ordered dither behind the session
 window.
 
@@ -11,6 +13,9 @@ window.
   to blue, stars and a thin crescent moon.
 - **Fall Fox** (`fall-fox`, also `fox` or `autumn`): a red fox asleep in a beech wood at golden hour, leaves drifting
   down.
+- **Blossom Dawn** (`blossom-dawn`, also `spring` or `rabbit`): a rabbit under apple blossom at dawn, petals drifting
+  down.
+- **Firefly Meadow** (`firefly-meadow`, also `summer` or `fireflies`): fireflies over a meadow at dusk, a deer grazing.
 
 ## Install
 

@@ -1,8 +1,8 @@
 {
   "name": "backdrop",
   "displayName": "Backdrops",
-  "version": "0.2.0",
-  "description": "Animated dithered backdrops for Claude Desktop: Still Pond (koi), Coastal, Pine Hollow, Dusk Crescent and Fall Fox. /backdrop <name> to apply, /backdrop list, /backdrop off.",
+  "version": "0.3.0",
+  "description": "Animated dithered backdrops for Claude Desktop: Still Pond (koi), Coastal, Pine Hollow, Dusk Crescent, Fall Fox, Blossom Dawn and Firefly Meadow. /backdrop <name> to apply, /backdrop list, /backdrop off.",
   "author": { "name": "Backdrop", "email": "admin@backdrop.dev" },
   "homepage": "https://backdrop.dev",
   "license": "MIT",

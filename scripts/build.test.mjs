@@ -68,7 +68,7 @@ test('marketplace pins sha', () => {
     owner: { name: 'Basalt Labs' },
     description: 'Animated themes for Claude Code, from the Backdrop community.',
     plugins: [
-      { name: 'backdrop', displayName: 'Backdrops', source: './plugins/backdrop', description: 'Backdrop themes by Basalt Labs: Still Pond, Coastal, Pine Hollow, Dusk Crescent and Fall Fox. /backdrop list' },
+      { name: 'backdrop', displayName: 'Backdrops', source: './plugins/backdrop', description: 'Backdrop themes by Basalt Labs: Still Pond, Coastal, Pine Hollow, Dusk Crescent, Fall Fox, Blossom Dawn and Firefly Meadow. /backdrop list' },
       { name: 'night-train', source: { source: 'url', url: 'https://github.com/mira/night-train.git', sha: SHA }, description: 'Night Train by mira' },
     ],
   });

@@ -11,7 +11,9 @@ import { COASTAL } from './scenes/coastal'
 import { DUSK_CRESCENT, DUSK_CRESCENT_GLASS } from './scenes/dusk-crescent'
 import { FALL_FOX, FALL_FOX_GLASS } from './scenes/fall-fox'
 import { PINE_HOLLOW, PINE_HOLLOW_GLASS } from './scenes/pine-hollow'
+import { SPRING, SPRING_GLASS } from './scenes/spring'
 import { STILL_POND } from './scenes/still-pond'
+import { SUMMER, SUMMER_GLASS } from './scenes/summer'
 
 const PLUGIN = 'backdrop'
 const PROJECT_PREFIX = 'project:'
@@ -62,6 +64,22 @@ const THEMES: Theme[] = [
     names: ['fox', 'fall', 'autumn', 'foliage'],
     scene: FALL_FOX,
     glass: FALL_FOX_GLASS,
+  },
+  {
+    id: 'blossom-dawn',
+    title: 'Blossom Dawn',
+    blurb: 'a rabbit under apple blossom at dawn, petals drifting down',
+    names: ['spring', 'blossom', 'rabbit', 'bunny'],
+    scene: SPRING,
+    glass: SPRING_GLASS,
+  },
+  {
+    id: 'firefly-meadow',
+    title: 'Firefly Meadow',
+    blurb: 'fireflies over a meadow at dusk, a deer grazing',
+    names: ['summer', 'fireflies', 'firefly', 'meadow', 'deer'],
+    scene: SUMMER,
+    glass: SUMMER_GLASS,
   },
 ]
 

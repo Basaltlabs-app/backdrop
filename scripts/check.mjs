@@ -77,12 +77,24 @@ const THEME_KEYS = ['repo', 'sha', 'name', 'command'];
 /** Theme ids that name Backdrop's own plugins in this repo (LOCAL_PLUGINS in build.mjs). */
 export const RESERVED = ['backdrop'];
 
+/**
+ * True for plugin names Claude Code keeps for Anthropic's own plugins: `claude plugin validate` refuses them, and a
+ * marketplace that lists one fails as a whole. A theme id is its plugin's name in marketplace.json, so these are out.
+ */
+export function reservedByClaudeCode(id) {
+  if (/^(?:claude|anthropics?|cc-plugin)-/.test(id)) return true;
+  if (['claude', 'anthropic', 'anthropics', 'claude-code', 'claude-mods'].includes(id)) return true;
+  const word = (w) => new RegExp(`(?:^|-)${w}(?:-|$)`).test(id);
+  return word('official') && (word('claude') || word('anthropics?'));
+}
+
 /** Errors in a theme entry. fileId is the file name without .json. */
 export function validateThemeEntry(text, fileId) {
   const [o, bad] = parseObject(text);
   if (bad) return [bad];
   const errors = [];
   if (RESERVED.includes(fileId)) errors.push(`the theme id ${fileId} is reserved for Backdrop's own plugin`);
+  else if (reservedByClaudeCode(fileId)) errors.push(`the theme id ${fileId} is a name Claude Code keeps for Anthropic's own plugins; pick another`);
   for (const k of Object.keys(o)) if (!THEME_KEYS.includes(k)) errors.push(`unknown key "${k}"; a theme entry holds only repo, sha, name and command`);
   for (const k of THEME_KEYS) if (!(k in o)) errors.push(`needs "${k}"`);
   if ('repo' in o && (typeof o.repo !== 'string' || !REPO.test(o.repo) || /\/\.{1,2}$/.test(o.repo))) errors.push('repo must be owner/name, for example mira/night-train');

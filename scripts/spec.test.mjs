@@ -64,5 +64,6 @@ test('no em dashes in the repo', () => {
   const dash = String.fromCharCode(0x2014);
   const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], { cwd: root, encoding: 'utf8' }).split(/\r?\n/).filter(Boolean);
   assert.ok(files.length > 10, 'listed the repo files');
-  for (const f of files) assert.ok(!read(f).includes(dash), `${f} has an em dash`);
+  // Pictures are bytes, not text: a PNG can hold the em dash's three bytes by chance.
+  for (const f of files.filter((f) => !/\.(?:png|jpe?g|gif|webp|ico)$/i.test(f))) assert.ok(!read(f).includes(dash), `${f} has an em dash`);
 });
