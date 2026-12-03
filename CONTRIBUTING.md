@@ -1,0 +1,47 @@
+# Contributing
+
+This repo is where Backdrop's community work is published. You can add three kinds of file, each under your own
+GitHub login:
+
+| What | Where | How to make it |
+| --- | --- | --- |
+| A theme | `themes/<login>/<theme-id>.json`, a pointer to your theme's own repo at one commit | [Creating a theme](docs/creating-a-theme.md), starting from the [template](https://github.com/Basaltlabs-app/backdrop-theme-template) |
+| A Mote | `motes/<login>/<name>.mote`, a small pixel companion, pictures only | [The Mote format](spec/mote-format.md), or make one in Backdrop's Studio |
+| A line about you | `makers/<login>.json`, optional: `name`, `line`, `site` | By hand |
+
+## How it goes
+
+1. Fork this repo and add your file, or use Add file on GitHub, which forks for you.
+2. Open a pull request. Fill in the checklist in its description.
+3. CI checks it. Your first pull request here waits for a maintainer to approve the run, then the checks start.
+4. A person looks at the result: the rendered preview of a theme, the frames of a Mote.
+5. Merged means published. A bot then updates `index.json` and `.claude-plugin/marketplace.json`.
+
+## Rules for every pull request
+
+- Change only files under your own login, in `themes/`, `motes/` and `makers/`. CI fails a pull request that
+  touches anything else, and `MAINTAINERS` is read from `main`, not from your branch.
+- One theme, one Mote or your makers file per pull request is easiest to review.
+- Your own work, or work you have the right to share. Pull requests are public.
+- Leave `index.json` and `.claude-plugin/marketplace.json` alone: the bot writes them.
+
+## Check before you open it
+
+```bash
+node scripts/validate-mote.mjs path/to/my.mote
+```
+
+```bash
+node scripts/check-themes.mjs --dir path/to/your-theme
+```
+
+Both need Node 22 or later and nothing else installed. The theme check also needs git and the Claude Code CLI.
+`npm test` runs this repo's own tests.
+
+## Themes and safety
+
+Themes run inside Claude Code with the permissions of whoever installs them. A Backdrop theme only draws, and the
+rules for that are in [Creating a theme](docs/creating-a-theme.md#the-rules). CI checks the rules; a person looks
+at the rendered preview. Anyone can read a theme's source at the pinned commit before installing it.
+
+Questions: open an issue.

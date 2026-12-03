@@ -5,18 +5,19 @@
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { validateThemeEntry } from './check.mjs';
-import { scanTheme, readTree, checkPreview, commitReachable } from './theme.mjs';
+import { scanTheme, readTree, checkPreview, commitReachable, checkPluginName, localSkips } from './theme.mjs';
 
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...opts });
 
 /** `claude plugin validate` on a copy of the theme. hooks/hooks.json is left out of the copy: the scan checks it
  * (modules only), and the CLI's validator does not know the modules form yet. */
-function validate(dir) {
+function validate(dir, skip = []) {
   const copy = mkdtempSync(join(tmpdir(), 'theme-validate-'));
+  const skipped = skip.map((s) => resolve(dir, s));
   try {
-    cpSync(dir, copy, { recursive: true, filter: (src) => basename(src) !== '.git' });
+    cpSync(dir, copy, { recursive: true, filter: (src) => basename(src) !== '.git' && !skipped.includes(resolve(src)) });
     rmSync(join(copy, 'hooks', 'hooks.json'), { force: true });
     run('claude', ['plugin', 'validate', copy]);
     return [];
@@ -30,11 +31,16 @@ function validate(dir) {
   }
 }
 
-/** All findings for a theme folder. */
-export function checkDir(dir) {
-  const findings = scanTheme(readTree(dir));
+/**
+ * All findings for a theme folder. id, when given, is the theme id from the entry: plugin.json must name the plugin
+ * by it. skip lists folders to leave out (localSkips, for a folder on disk; never for a clone CI checks).
+ */
+export function checkDir(dir, { id, skip = [] } = {}) {
+  const files = readTree(dir, '', skip);
+  const findings = scanTheme(files);
+  if (id) findings.push(...checkPluginName(files, id));
   const hooksOk = !findings.some((f) => f.startsWith('hooks/hooks.json') || f.startsWith('a theme needs hooks/hooks.json'));
-  if (hooksOk) findings.push(...validate(dir));
+  if (hooksOk) findings.push(...validate(dir, skip));
   const preview = join(dir, 'preview.png');
   findings.push(...checkPreview(existsSync(preview) ? readFileSync(preview) : null));
   return findings;
@@ -57,7 +63,7 @@ function checkEntry(file) {
       return [`could not get ${repo} at ${sha}: is the repo public, and is the commit in it?`];
     }
     if (!commitReachable(dir, sha)) return [`${sha} is not on a branch or tag of ${repo}; pin a commit that is in the repo itself, not only in a fork`];
-    return checkDir(dir);
+    return checkDir(dir, { id });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -68,7 +74,7 @@ if (!args.length) {
   console.error('usage: node scripts/check-themes.mjs <themes/handle/id.json>... | --dir <folder>');
   process.exit(2);
 }
-const jobs = args[0] === '--dir' ? [[args[1], () => checkDir(args[1])]] : args.map((f) => [f, () => checkEntry(f)]);
+const jobs = args[0] === '--dir' ? [[args[1], () => checkDir(args[1], { skip: localSkips(args[1]) })]] : args.map((f) => [f, () => checkEntry(f)]);
 let failed = 0;
 for (const [label, job] of jobs) {
   const findings = job();

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
-import { scanTheme, readTree, checkPreview } from './theme.mjs';
+import { scanTheme, readTree, checkPreview, checkPluginName, localSkips } from './theme.mjs';
 import { png } from './testkit.mjs';
 
 const OK = fileURLToPath(new URL('./fixtures/theme-ok/', import.meta.url));
@@ -185,4 +185,55 @@ test('a pinned commit must be on a branch or tag of the repo it names', async ()
 test('the in-repo backdrop plugin passes the draw-only scan', () => {
   const dir = fileURLToPath(new URL('../plugins/backdrop', import.meta.url));
   assert.deepEqual(scanTheme(readTree(dir)), []);
+});
+
+test('plugin.json must name the plugin by the theme id', () => {
+  assert.deepEqual(checkPluginName(base(), 'theme-ok'), []);
+  has(checkPluginName(base(), 'night-train'), 'names the plugin "theme-ok"; it must be "night-train"');
+  has(checkPluginName(withFile('.claude-plugin/plugin.json', '{ "version": "1.0.0" }'), 'night-train'), 'names the plugin undefined');
+  has(checkPluginName(base().filter((f) => f.path !== '.claude-plugin/plugin.json'), 'night-train'), 'needs .claude-plugin/plugin.json');
+  assert.deepEqual(checkPluginName(withFile('.claude-plugin/plugin.json', '{'), 'night-train'), []); // scanTheme reports it
+});
+
+test('generated folders in the repo are findings, and their code is still scanned', () => {
+  const types = withFile('.claude-plugin/types/claude-code/index.d.ts', 'declare const process: unknown\n');
+  has(scanTheme(types), '.claude-plugin/types/ is in the repo');
+  has(scanTheme(types), 'index.d.ts:1 uses process');
+  const mods = [...withFile('node_modules/a/index.js', 'export const a = 1\n'), { path: 'node_modules/b/index.js', text: '' }];
+  const found = scanTheme(mods).filter((f) => f.startsWith('node_modules/ is in the repo'));
+  assert.equal(found.length, 1, 'named once per folder');
+});
+
+test('readTree leaves out the folders it is told to skip', () => {
+  const all = readTree(OK);
+  const some = readTree(OK, '', ['hooks']);
+  assert.ok(all.some((f) => f.path.startsWith('hooks/')));
+  assert.ok(!some.some((f) => f.path.startsWith('hooks/')));
+  assert.ok(some.some((f) => f.path === '.claude-plugin/plugin.json'));
+});
+
+test('a local check skips generated folders only while git ignores them', async () => {
+  const { mkdtempSync, mkdirSync, rmSync, writeFileSync } = await import('node:fs');
+  const { execFileSync } = await import('node:child_process');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const root = mkdtempSync(join(tmpdir(), 'skips-'));
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: root, stdio: 'ignore' });
+  try {
+    assert.deepEqual(localSkips(root), []);
+    mkdirSync(join(root, '.claude-plugin', 'types'), { recursive: true });
+    writeFileSync(join(root, '.claude-plugin', 'types', 'index.d.ts'), 'declare const process: unknown\n');
+    mkdirSync(join(root, 'node_modules', 'a'), { recursive: true });
+    writeFileSync(join(root, 'node_modules', 'a', 'index.js'), 'export const a = 1\n');
+    assert.deepEqual(localSkips(root), ['.claude-plugin/types', 'node_modules'], 'not a git repo: both skipped');
+    git('init', '-q', '-b', 'main');
+    assert.deepEqual(localSkips(root), [], 'in git but not ignored: both scanned');
+    writeFileSync(join(root, '.gitignore'), '.claude-plugin/types/\nnode_modules/\n');
+    assert.deepEqual(localSkips(root), ['.claude-plugin/types', 'node_modules'], 'ignored: both skipped');
+    git('add', '-f', 'node_modules');
+    git('commit', '-q', '-m', 'node_modules committed');
+    assert.deepEqual(localSkips(root), ['.claude-plugin/types'], 'tracked node_modules is scanned');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

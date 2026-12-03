@@ -2,7 +2,7 @@
 // register its own command) and nothing else. This is a scan over source with comments and string contents taken
 // out. It is strict on purpose: names a theme never needs are findings wherever they appear in code, so renaming
 // the engine object or splitting a call over lines does not get past it. A person still reviews every theme.
-import { readdirSync, lstatSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, lstatSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
@@ -174,11 +174,24 @@ function parseJson(path, text, out) {
 
 const MODULE = /^\.\/(?!.*\.\.)[\w./-]+\.(?:[cm]?[jt]sx?)$/;
 
+/**
+ * Folders tools write next to a theme: Claude Code's editor types once it has loaded the folder, and installed
+ * packages. A theme leaves them out of its repo. A local check skips them while git ignores them (see localSkips);
+ * when they are in the repo, scanTheme names them and still scans every file in them.
+ */
+export const GENERATED = ['.claude-plugin/types', 'node_modules'];
+
 /** Findings for a theme's files ({ path, text }[], paths relative to the repo root). Empty when it only draws. */
 export function scanTheme(files) {
   const out = [];
+  const shipped = new Set();
   for (const { path, text, link } of files) {
     if (path.startsWith('.github/')) continue; // the repo's own CI, never loaded by Claude Code
+    const generated = GENERATED.find((g) => path === g || path.startsWith(`${g}/`));
+    if (generated && !shipped.has(generated)) {
+      shipped.add(generated);
+      out.push(`${generated}/ is in the repo; it is written by tools, so leave it out (add it to .gitignore)`);
+    }
     if (link) { out.push(`${path} is a symlink, which themes may not ship`); continue; }
     const name = path.split('/').pop();
     if (name === '.gitmodules') out.push(`${path} adds submodules, which themes may not ship`);
@@ -220,18 +233,54 @@ export function checkPreview(buf) {
   return [];
 }
 
-/** Every file under dir as { path, text }. Skips .git; a symlink comes back as { path, text: '', link: true }; text is '' for binary files. */
-export function readTree(dir, prefix = '') {
+/**
+ * Every file under dir as { path, text }. Skips .git, and any folder named in skip (paths relative to dir); a symlink
+ * comes back as { path, text: '', link: true }; text is '' for binary files.
+ */
+export function readTree(dir, prefix = '', skip = []) {
   const out = [];
   for (const name of readdirSync(join(dir, prefix))) {
     if (!prefix && name === '.git') continue;
     const rel = prefix ? `${prefix}/${name}` : name;
+    if (skip.includes(rel)) continue;
     const st = lstatSync(join(dir, rel));
     if (st.isSymbolicLink()) { out.push({ path: rel, text: '', link: true }); continue; }
-    if (st.isDirectory()) out.push(...readTree(dir, rel));
+    if (st.isDirectory()) out.push(...readTree(dir, rel, skip));
     else out.push({ path: rel, text: TEXT.test(name) ? readFileSync(join(dir, rel), 'utf8') : '' });
   }
   return out;
+}
+
+/**
+ * The GENERATED folders a check of a folder on disk can skip: those present and ignored by git, or all of them when
+ * the folder is not in a git repo. A folder git tracks is never skipped, so what CI would scan is scanned here too.
+ */
+export function localSkips(dir) {
+  const present = GENERATED.filter((g) => existsSync(join(dir, g)));
+  if (!present.length) return [];
+  try {
+    execFileSync('git', ['-C', dir, 'rev-parse', '--is-inside-work-tree'], { stdio: 'ignore' });
+  } catch {
+    return present;
+  }
+  return present.filter((g) => {
+    try {
+      execFileSync('git', ['-C', dir, 'check-ignore', '-q', g], { stdio: 'ignore' });
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
+
+/** Findings when the theme's plugin.json does not name the plugin by its theme id (the entry's file name). */
+export function checkPluginName(files, id) {
+  const file = files.find((f) => f.path === '.claude-plugin/plugin.json');
+  if (!file) return [`needs .claude-plugin/plugin.json with "name": "${id}"`];
+  let name;
+  try { name = JSON.parse(file.text).name; } catch { return []; } // scanTheme reports the broken JSON
+  if (name === id) return [];
+  return [`.claude-plugin/plugin.json names the plugin ${JSON.stringify(name)}; it must be "${id}", the theme id in your entry`];
 }
 
 /** True when sha is on a branch or tag of the clone in dir. A sha GitHub serves only through a fork or as a dangling

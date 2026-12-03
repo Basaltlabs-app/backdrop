@@ -1,0 +1,338 @@
+# Creating a theme
+
+A Backdrop theme is an animated scene that Claude Desktop draws behind the session window, under the chat, with
+frosted glass over it. It is a Claude Code plugin that lives in your own public GitHub repo. To publish it, you open
+a pull request here that adds one small file pointing at your repo, pinned to one commit. Once it is merged, anyone
+can install it with `/plugin`.
+
+The fastest start is the template: [Basaltlabs-app/backdrop-theme-template](https://github.com/Basaltlabs-app/backdrop-theme-template).
+It holds a working theme with one sample scene that already passes every check below.
+
+- [The path, start to finish](#the-path-start-to-finish)
+- [How a theme is built](#how-a-theme-is-built)
+- [The rules](#the-rules)
+- [Preview it](#preview-it)
+- [Check it](#check-it)
+- [Open the pull request](#open-the-pull-request)
+- [What review means](#what-review-means)
+- [After merge](#after-merge)
+- [Update or remove a theme](#update-or-remove-a-theme)
+
+## The path, start to finish
+
+1. Make your theme in its own public GitHub repo, from the template or from scratch.
+2. Try it in Claude Desktop and render `preview.png`.
+3. Run `claude plugin validate` and Backdrop's own check on it.
+4. Open a pull request here that adds `themes/<your GitHub login>/<theme-id>.json`.
+5. CI checks the pull request and your repo at the pinned commit. A maintainer looks at the rendered preview and
+   merges, or replies with what to change.
+6. After merge a bot adds your theme to the marketplace, and people install it with
+   `/plugin install <theme-id>@backdrop`.
+
+## How a theme is built
+
+A theme repo looks like this:
+
+```
+your-theme/
+  .claude-plugin/plugin.json   name, version, description, author, license
+  hooks/hooks.json             { "modules": ["./register.tsx"] }
+  hooks/register.tsx           the hooks module: command, on/off choice, backdrop, drawing
+  hooks/scene.ts               the scene: one SVG string with its own <style>
+  preview.png                  16:10, at most 1 MB
+  README.md
+  LICENSE
+```
+
+### The theme id
+
+One id names everything: the plugin (`name` in `plugin.json`), the command people type (`/<theme-id>`), and your
+entry file here (`themes/<login>/<theme-id>.json`). It is 2 to 40 lowercase letters, digits or dashes, and must not
+be taken by someone else's entry. `backdrop` is reserved. Claude Code refuses plugin names that start with
+`claude-`, `anthropic-`, `anthropics-` or `cc-plugin-`, and names such as `claude` or `claude-code`, so pick
+something else.
+
+### The hooks module
+
+`hooks/hooks.json` lists one module. The module exports `register`, which adds hooks with
+`on(event, matcher?, hook)`. Every hook is `($, e, next)`: `$` is the engine, `e` is the event, and `next(e)` passes
+the event on. A theme uses three events:
+
+```tsx
+import type { Register } from 'claude-code'
+import { SCENE } from './scene'
+
+const ID = 'night-train'
+const LOOK = { backdrop: { scene: ID, id: ID, glass: { blur: 20, tint: '#05070A', opacity: 0.56 } } }
+
+export const register: Register = on => {
+  // 1. Register the command, and put the theme back if it was on last time.
+  on('session.start', async ($, e, next) => {
+    await $.command.register({ name: ID, description: 'Turn on the Night Train backdrop. /night-train off clears it.' })
+    if ((await $.store.get(ID)) === 'on') await $.theme.set(LOOK)
+    return next(e)
+  })
+
+  // 2. Answer /night-train and /night-train off. The command is written out as a plain string.
+  on('command.run', { command: 'night-train' }, async ($, e) => {
+    if (e.args.trim().toLowerCase() === 'off') {
+      await $.store.set(ID, 'off')
+      await $.theme.clear()
+      return { text: 'Night Train is off.' }
+    }
+    await $.store.set(ID, 'on')
+    await $.theme.set(LOOK)
+    return { text: 'Night Train is on.' }
+  })
+
+  // 3. Draw the scene when Claude Desktop asks for this theme's backdrop.
+  on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
+    const props: { scene?: unknown; id?: unknown; plugin?: unknown } = e.props
+    const name = typeof props.scene === 'string' ? props.scene : props.id
+    if (e.surface !== 'desktop' || props.plugin !== ID || name !== ID) return next(e)
+    const { Svg } = $.ui.resolve(e)
+    return <Svg source={SCENE} alt="Lit windows sliding past a dark valley" />
+  })
+}
+```
+
+What each part does:
+
+- **`$.theme.set({ backdrop })`** sets the backdrop. `scene` is a name, not the picture: the engine keeps the name
+  and asks your `ui.render` hook to draw it. Older engines read the name as `id`, so the template gives both.
+- **`glass`** is the frosted veil Claude Desktop puts over the scene, under the chat panels: `blur` in pixels, a
+  `tint` colour, and its `opacity` from 0 to 1. Tune it so chat text stays easy to read.
+- **`ui.render` on `Backdrop`** draws the scene. Check `e.surface === 'desktop'`, and that `e.props.plugin` is your
+  id, so you draw only your own backdrop and leave other themes alone. Pass anything else on with `next(e)`.
+- **The command.** Installing a theme changes nothing. Your theme turns on when someone runs `/<theme-id>`, and
+  `/<theme-id> off` clears it. Register it in `session.start` and answer it in `command.run`. The matcher has to be
+  the id as a literal string, `{ command: 'night-train' }`: the engine reads it from the source before running
+  anything, and a constant there leaves the command unanswered.
+- **`$.store`** keeps the on or off choice across sessions.
+
+Catch errors in each hook and report them with `$.ui.log(..., { to: 'debug' })`, as the template does, so a
+failed call leaves the session running normally.
+
+### The scene
+
+The scene is an SVG string, animated by the CSS in its own `<style>`. Claude Desktop draws it with `<Svg>`: it runs
+no script and loads nothing from outside the string.
+
+- Give the root `viewBox` and `preserveAspectRatio="xMidYMid slice"` so it fills a wide window and a tall one.
+  Use `@media` rules inside the `<style>` to move things for narrow or tall boxes.
+- Keep it under 131,072 characters.
+- Keep the subject away from the middle, where chat text sits, and the bottom, where the message box sits.
+- Animate in small steps (`animation: ... steps(600)`) when filters are heavy, so the picture is redrawn a few times
+  a second rather than every frame.
+- Add `@media (prefers-reduced-motion: reduce)` that stills it.
+- Use your own art. Take the spirit of a place or an era, never someone else's logo, artwork or font.
+
+The template's sample scene shows one way to get Backdrop's ordered dither look in plain SVG filters.
+Anthropic's [theme-examples](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/theme-examples)
+plugin shows more scenes and techniques.
+
+## The rules
+
+Themes run in Claude Code with the permissions of the person who installed them. So a Backdrop theme only draws.
+CI scans every theme against the rules below and fails the pull request on any finding. A person then looks at the
+result. The scan is strict on purpose: it works on names, so it may flag something harmless. If it does, rename
+the thing, or say so in the pull request.
+
+**A theme may use these engine calls, and CI fails anything else on `$`:**
+
+| Noun | Methods |
+| --- | --- |
+| `$.theme` | `set`, `clear`, `get` |
+| `$.store` | `get`, `set`, `delete`, `keys`, `has` |
+| `$.clock` | `after`, `every`, `now`, `cancel` |
+| `$.session` | `id`, `cwd`, `root`, `repo` |
+| `$.ui` | `render`, `toast`, `log`, `place`, `resolve`, `backdrop` |
+| `$.command` | `register` |
+
+**Events:** `ui.render`, `command.run` and `session.start`, written as plain strings.
+
+**How the code is written, so the scan can read it:**
+
+- The engine parameter is called `$`, and every call is spelled out (`$.theme.set(...)`): no `$[...]`, and no
+  destructuring of `$`.
+- `on(...)` keeps its name, and each event name is a plain string.
+- Imports are relative (`./scene`) or from `claude-code`. No other packages, no `require`, no `import(...)`.
+- Readable source: no line of code over 500 characters, strings closed on the line they open, no escapes outside
+  strings. Long SVG belongs inside a string or template literal, where line length does not count.
+- None of these names in code: `eval`, `Function`, `process`, `global`, `globalThis`, `fetch`, `XMLHttpRequest`,
+  `WebSocket`, `EventSource`, `sendBeacon`, `require`, `importScripts`, `Worker`, `SharedWorker`, `Reflect`, `Proxy`,
+  `constructor`, `prototype`, `__proto__`, `getBuiltinModule`, `Deno`, `Bun`.
+- None of these property names: `.http`, `.https`, `.process`, `.fs`, `.env`, `.spawn`, `.shell`, `.net`,
+  `.socket`, `.mcp`, `.permission`, `.permissions`, `.clipboard`.
+
+**Files:**
+
+- `hooks/hooks.json` holds only `{ "modules": [...] }`, each a code file in `hooks/`. No command hooks.
+- `.claude-plugin/plugin.json` uses only `name`, `displayName`, `version`, `description`, `author`, `license`,
+  `homepage`, `repository`, `keywords`, `types` and `$schema`.
+- No `commands/`, `agents/`, `skills/`, `bin/` or `output-styles/` folders, no `.mcp.json` or `.lsp.json`.
+- No scripts or binaries (`.sh`, `.ps1`, `.bat`, `.py`, `.exe`, `.wasm` and the like), no symlinks, no submodules.
+- A `package.json` is fine without dependencies and without install scripts.
+- `.claude-plugin/plugin.json` names the plugin by the theme id in your entry.
+- No `node_modules/` or `.claude-plugin/types/` in the repo: tools write those, so ignore them in git.
+- `preview.png` at the root: a real PNG, 16:10 (1600x1000 is good), at most 1 MB.
+
+Files under `.github/` are not scanned: they are your repo's own CI and Claude Code never loads them.
+
+## Preview it
+
+**In the browser.** Backdrop's live view ([backdrop.dev](https://backdrop.dev), Studio, then the SVG scene tab under
+the live view) redraws an SVG as you type, under a mock Claude window with glass, in a dark or a light window. Paste your scene there while you
+draw it.
+
+**In Claude Desktop.** The terminal draws no backdrop, so try the real thing in Claude Desktop. Add your folder to
+`~/.claude/settings.json` (Windows: `%USERPROFILE%\.claude\settings.json`):
+
+```json
+{
+  "env": {
+    "CLAUDE_CODE_PLUGIN_DIRS": "/full/path/to/your-theme",
+    "CLAUDE_CODE_PLUGIN_DIR_WATCH": "1"
+  }
+}
+```
+
+Start a new session, send a message, and run `/<theme-id>`. With the watch switch on, saving a file reloads the
+theme. Try it in the dark and the light app theme, with a long reply on screen. Remove the two lines when you are
+done.
+
+**From the terminal.** `claude --plugin-dir ./your-theme` loads it for one session. Nothing is drawn there, but
+`/<theme-id>` answers, which shows the module loads and the command is wired.
+
+**preview.png.** With Node 22.18 or later and Chrome, from your theme folder:
+
+```bash
+node -e "import('./hooks/scene.ts').then(m => require('fs').writeFileSync('scene.svg', m.SCENE))"
+```
+
+```bash
+chrome --headless --hide-scrollbars --window-size=1600,1000 --screenshot=preview.png scene.svg
+```
+
+(Use the full path to Chrome and to `scene.svg` on Windows and macOS. Delete `scene.svg` afterwards, or ignore it in
+git.) A screenshot from Claude Desktop cropped to 16:10 works too.
+
+## Check it
+
+```bash
+claude plugin validate ./your-theme
+```
+
+Then run the same check CI runs on your theme:
+
+```bash
+git clone https://github.com/Basaltlabs-app/backdrop.git backdrop-registry
+```
+
+```bash
+node backdrop-registry/scripts/check-themes.mjs --dir ./your-theme
+```
+
+It needs Node 22 or later, git, and the `claude` CLI on your PATH. `ok` means the draw-only scan,
+`claude plugin validate` and the preview check all pass. Claude Code writes type files into `.claude-plugin/types/`
+once it has loaded your folder; the check skips that folder and `node_modules/` while git ignores them, so keep both
+in your `.gitignore` (the template does). CI also checks that `plugin.json` names the plugin by your theme id.
+
+## Open the pull request
+
+Push your theme to a **public** GitHub repo. Copy the full commit id you want published (`git rev-parse HEAD`). The
+commit must be on a branch or tag of that repo.
+
+Then add one file here, `themes/<your GitHub login>/<theme-id>.json`:
+
+```json
+{
+  "repo": "you/night-train",
+  "sha": "4f2c9a1e0b7d3c58a6e91f04d2b8c7a3e5f60192",
+  "name": "Night Train",
+  "command": "/night-train"
+}
+```
+
+| Key | Rule |
+| --- | --- |
+| `repo` | `owner/name` of the public GitHub repo. |
+| `sha` | The full 40-character commit id, lowercase. |
+| `name` | What people see, 1 to 40 characters. |
+| `command` | `/` and the theme id, matching the file name. |
+
+The file name and the `command` must match the `name` in your `plugin.json` and the command your module answers.
+
+**On the GitHub website:** open [themes/](https://github.com/Basaltlabs-app/backdrop/tree/main/themes), choose
+Add file, then Create new file, and name it `<your login>/<theme-id>.json`. GitHub makes a fork for you and offers to
+open a pull request.
+
+**With git:** fork this repo, add the file on a new branch, push, and open a pull request.
+
+Optional, in the same pull request or another: `makers/<your login>.json` with
+`{ "name": "...", "line": "...", "site": "https://..." }` (all optional) to say a line about yourself. Without it,
+your public GitHub profile is used.
+
+A pull request may only add or change files under your own login, in `themes/`, `motes/` and `makers/`. Every
+other file belongs to the maintainers.
+
+## What review means
+
+Review is two things: the rules, checked by CI, and a person looking at the rendered result.
+
+**CI** runs on every pull request. It checks:
+
+- that every changed file is under your own login, and is laid out as above;
+- the entry: its keys, the id not taken by someone else and not reserved (by Backdrop or by Claude Code), the
+  command matching the file name;
+- your repo at the pinned commit: it is public, the commit is on a branch or tag, `plugin.json` names the plugin by
+  the theme id, the draw-only scan passes, `claude plugin validate` passes, and `preview.png` is a 16:10 PNG of at
+  most 1 MB.
+
+The first time you open a pull request here, GitHub holds the checks until a maintainer approves the run. After
+that they start on their own.
+
+**A person** then looks at the rendered preview: that it matches the theme, that chat text reads well over it, and
+that it fits Backdrop. They merge, or reply with what to change. Merging is the maintainers' call.
+
+Review does not promise that someone reads every line of your code. The rules are what CI enforces. Anyone who wants
+to be sure can read a theme's source before installing it: it is public and pinned to the commit that passed.
+
+## After merge
+
+A bot rebuilds `index.json` and `.claude-plugin/marketplace.json` on `main`. Your theme becomes a marketplace entry
+pinned to your commit:
+
+```json
+{
+  "name": "night-train",
+  "source": { "source": "url", "url": "https://github.com/you/night-train.git", "sha": "4f2c9a1e..." },
+  "description": "Night Train by you"
+}
+```
+
+People install it with:
+
+```
+/plugin marketplace add Basaltlabs-app/backdrop
+/plugin install night-train@backdrop
+```
+
+and turn it on with `/night-train`. Claude Code installs your repo at the pinned commit. New commits in your repo
+reach nobody until you update the entry.
+
+`index.json` lists your theme with its name, your login, the install command and a link to `preview.png` at the
+pinned commit, plus your public GitHub name, avatar and bio (or your `makers/` file).
+
+## Update or remove a theme
+
+- **Update:** push the new version to your repo, bump `version` in `plugin.json`, and open a pull request that
+  changes `sha` (and `name`, if it changed) in your entry. The same checks run on the new commit. After merge, people get it
+  once they update the marketplace (`/plugin marketplace update backdrop`) and then the plugin
+  (`claude plugin update <theme-id>@backdrop`, or from the `/plugin` menu).
+- **Rename the id:** add the new entry file and delete the old one in one pull request. People who installed the
+  old id keep it until they uninstall it.
+- **Remove:** open a pull request that deletes your entry file. You can also make the repo private or delete it,
+  but then installs fail rather than disappear, so delete the entry first.
+
+Questions or something unclear here: open an issue on this repo.

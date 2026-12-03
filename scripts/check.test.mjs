@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkChange, checkPr, validateThemeEntry, validateMaker, parseNameStatus } from './check.mjs';
+import { checkChange, checkPr, validateThemeEntry, validateMaker, parseNameStatus, reservedByClaudeCode } from './check.mjs';
 import { packText } from './testkit.mjs';
 
 const M = ['BreadBanana-T'];
@@ -68,6 +68,22 @@ test('sha must be 40 hex', () => {
 
 test('reserved theme id', () => {
   has(validateThemeEntry(entry({ command: '/backdrop' }), 'backdrop'), 'reserved');
+});
+
+test('theme ids Claude Code keeps for Anthropic are refused', () => {
+  for (const id of ['claude-night', 'anthropic-x', 'anthropics-x', 'cc-plugin-x', 'claude', 'anthropic', 'anthropics', 'claude-code', 'claude-mods', 'night-claude-official', 'official-anthropic']) {
+    assert.equal(reservedByClaudeCode(id), true, id);
+    has(validateThemeEntry(entry({ command: `/${id}` }), id), 'Claude Code keeps');
+  }
+  for (const id of ['claudette', 'night-claude', 'my-anthropic-sky', 'official-ish', 'clauded-x']) {
+    assert.equal(reservedByClaudeCode(id), false, id);
+  }
+  assert.deepEqual(validateThemeEntry(entry({ command: '/night-claude' }), 'night-claude'), []);
+});
+
+test('a reserved theme id fails the pull request check', () => {
+  const errors = checkPr([{ status: 'A', path: 'themes/mira/claude-night.json' }], 'mira', M, () => entry({ command: '/claude-night' }));
+  has(errors, 'themes/mira/claude-night.json: the theme id claude-night is a name Claude Code keeps');
 });
 
 test('command must match file', () => {

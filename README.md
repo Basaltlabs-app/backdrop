@@ -31,6 +31,11 @@ Backdrop's own themes come as one plugin that lives in this repo, `plugins/backd
 ## Publish
 
 Open a pull request that adds your file. A check runs on it, then a person looks at it. Merged means published.
+[CONTRIBUTING.md](CONTRIBUTING.md) has the rules for every pull request.
+
+To make a theme, start from the [theme template](https://github.com/Basaltlabs-app/backdrop-theme-template) and
+follow [Creating a theme](docs/creating-a-theme.md): how a theme is built, the rules, previewing, checking and
+opening the pull request.
 
 Themes run with your permissions in Claude Code. The rules for themes are checked in review: a scan for anything
 beyond drawing, and a person who looks at the result. Read a theme's code if you want to be sure.
