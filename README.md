@@ -30,7 +30,7 @@ In Claude Code:
 
 ```
 /plugin marketplace add Basaltlabs-app/backdrop
-/plugin install backdrop@backdrop
+/plugin install backdrops@backdrop
 /backdrop still-pond
 ```
 
@@ -149,7 +149,7 @@ install it.
 - `themes/<login>/<theme-id>.json`: a pointer to a theme in its maker's own repo, pinned to one commit.
 - `motes/<login>/<name>.mote`: a Mote. See [the format](spec/mote-format.md).
 - `makers/<login>.json`: optional, a line about you and your site.
-- `plugins/backdrop/`: our own themes, the Backdrops plugin. Maintainers only.
+- `plugins/backdrops/`: our own themes, the Backdrops plugin. Maintainers only.
 - `index.json` and `.claude-plugin/marketplace.json`: written by a bot after each merge. Leave them alone.
 
 A pull request may only change files under its author's login.
@@ -173,7 +173,7 @@ runs this repo's own tests. The pictures in this README come from the real scene
 ## Licence
 
 This repo is MIT licensed: [LICENSE](LICENSE). So are the Backdrops plugin and its scenes:
-[plugins/backdrop/LICENSE](plugins/backdrop/LICENSE). Each community theme lives in its maker's repo, under the
+[plugins/backdrops/LICENSE](plugins/backdrops/LICENSE). Each community theme lives in its maker's repo, under the
 licence it gives there.
 
 <br>

@@ -68,6 +68,7 @@ test('sha must be 40 hex', () => {
 
 test('reserved theme id', () => {
   has(validateThemeEntry(entry({ command: '/backdrop' }), 'backdrop'), 'reserved');
+  has(validateThemeEntry(entry({ command: '/backdrops' }), 'backdrops'), 'reserved');
 });
 
 test('theme ids Claude Code keeps for Anthropic are refused', () => {

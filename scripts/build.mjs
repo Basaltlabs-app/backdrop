@@ -82,19 +82,26 @@ export function buildIndex({ motes = [], themes = [], makers = [], profiles = {}
  * Their names are reserved, so no theme entry can take one (see RESERVED in check.mjs).
  */
 export const LOCAL_PLUGINS = [
-  { name: 'backdrop', displayName: 'Backdrops', source: './plugins/backdrop', description: 'Backdrop themes by BasaltLabs: Still Pond, Coastal, Pine Hollow, Dusk Crescent, Fall Fox, Blossom Dawn and Firefly Meadow. /backdrop list' },
+  { name: 'backdrops', displayName: 'Backdrops', source: './plugins/backdrops', description: 'Backdrop themes by BasaltLabs: Still Pond, Coastal, Pine Hollow, Dusk Crescent, Fall Fox, Blossom Dawn and Firefly Meadow. /backdrop list' },
 ];
+
+/**
+ * Old names of Backdrop's own plugins, mapped to their names now. Claude Code reads this map and moves an install made
+ * under an old name to the new one on the user's next sync, so a rename doesn't break existing installs.
+ */
+export const RENAMES = { backdrop: 'backdrops' };
 
 /** The Claude Code marketplace: Backdrop's own plugins, then one plugin per theme, pinned to its reviewed commit. */
 export function buildMarketplace(index) {
   const themes = index.themes
-    .filter((t) => !LOCAL_PLUGINS.some((p) => p.name === t.id))
+    .filter((t) => !LOCAL_PLUGINS.some((p) => p.name === t.id) && !(t.id in RENAMES))
     .map((t) => ({ name: t.id, source: { source: 'url', url: `https://github.com/${t.repo}.git`, sha: t.sha }, description: `${t.name} by ${t.author}` }));
   return {
     name: 'backdrop',
     owner: { name: 'BasaltLabs' },
     description: 'Animated themes for Claude Code, from the Backdrop community.',
     plugins: [...LOCAL_PLUGINS.map((p) => ({ ...p })), ...themes].sort((a, b) => (a.name < b.name ? -1 : 1)),
+    renames: { ...RENAMES },
   };
 }
 

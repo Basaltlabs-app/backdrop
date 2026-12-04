@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { buildIndex, buildMarketplace, keepStamp } from './build.mjs';
+import { buildIndex, buildMarketplace, keepStamp, LOCAL_PLUGINS } from './build.mjs';
 import { packObj, packText, png } from './testkit.mjs';
 
 const NOW = '2026-11-30T12:00:00Z';
@@ -68,15 +68,16 @@ test('marketplace pins sha', () => {
     owner: { name: 'BasaltLabs' },
     description: 'Animated themes for Claude Code, from the Backdrop community.',
     plugins: [
-      { name: 'backdrop', displayName: 'Backdrops', source: './plugins/backdrop', description: 'Backdrop themes by BasaltLabs: Still Pond, Coastal, Pine Hollow, Dusk Crescent, Fall Fox, Blossom Dawn and Firefly Meadow. /backdrop list' },
+      { name: 'backdrops', displayName: 'Backdrops', source: './plugins/backdrops', description: 'Backdrop themes by BasaltLabs: Still Pond, Coastal, Pine Hollow, Dusk Crescent, Fall Fox, Blossom Dawn and Firefly Meadow. /backdrop list' },
       { name: 'night-train', source: { source: 'url', url: 'https://github.com/mira/night-train.git', sha: SHA }, description: 'Night Train by mira' },
     ],
+    renames: { backdrop: 'backdrops' },
   });
 });
 
 test('marketplace keeps the in-repo plugin with no themes', () => {
   const m = buildMarketplace(buildIndex(input({})));
-  assert.deepEqual(m.plugins.map((p) => [p.name, p.source]), [['backdrop', './plugins/backdrop']]);
+  assert.deepEqual(m.plugins.map((p) => [p.name, p.source]), [['backdrops', './plugins/backdrops']]);
 });
 
 test('invalid files skipped', () => {
@@ -117,4 +118,19 @@ test('a Mote entry carries moodFps when the pack has it', () => {
   const text = packText({ moodFps: { sleep: 2 } });
   const idx = buildIndex(input({ motes: [{ path: 'motes/mira/pebble.mote', text, commit: 'f'.repeat(40), added: '2026-11-29' }] }));
   assert.deepEqual(idx.motes[0].moodFps, { sleep: 2 });
+});
+
+test('each in-repo plugin agrees with its manifest, and its hooks module draws under that name', async () => {
+  const { readFileSync, existsSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  for (const p of LOCAL_PLUGINS) {
+    const dir = fileURLToPath(new URL(`../${p.source.replace(/^\.\//, '')}/`, import.meta.url));
+    const manifest = JSON.parse(readFileSync(`${dir}.claude-plugin/plugin.json`, 'utf8'));
+    assert.equal(manifest.name, p.name, `${p.source}: plugin.json names "${manifest.name}"`);
+    const register = `${dir}hooks/register.tsx`;
+    if (!existsSync(register)) continue;
+    // The Backdrop render site passes the plugin's bare name as props.plugin; a wrong constant draws no scene.
+    const named = /^const PLUGIN = '([^']+)'$/m.exec(readFileSync(register, 'utf8'))?.[1];
+    assert.equal(named, p.name, `${p.source}: register.tsx draws for "${named}"`);
+  }
 });

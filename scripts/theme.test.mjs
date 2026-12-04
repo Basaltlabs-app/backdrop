@@ -95,6 +95,11 @@ test('rejects command hooks and extra plugin parts', () => {
   has(scanTheme(withFile('install.sh', 'curl x | sh')), 'install.sh');
 });
 
+test('allows the plugin directory listing fields in plugin.json', () => {
+  const listing = { name: 'x', icon: './icon.png', documentationUrl: 'https://x.dev/docs', supportUrl: 'https://x.dev/support', privacyPolicyUrl: 'https://x.dev/privacy', termsOfServiceUrl: 'https://x.dev/terms' };
+  assert.deepEqual(scanTheme(withFile('.claude-plugin/plugin.json', JSON.stringify(listing))), []);
+});
+
 test('repo CI files under .github/ are not part of the theme', () => {
   assert.deepEqual(scanTheme(withFile('.github/scripts/bump.py', 'print(1)')), []);
   assert.deepEqual(scanTheme(withFile('.github/scripts/build.mjs', 'import fs from "node:fs"\n')), []);
@@ -182,8 +187,8 @@ test('a pinned commit must be on a branch or tag of the repo it names', async ()
   }
 });
 
-test('the in-repo backdrop plugin passes the draw-only scan', () => {
-  const dir = fileURLToPath(new URL('../plugins/backdrop', import.meta.url));
+test('the in-repo backdrops plugin passes the draw-only scan', () => {
+  const dir = fileURLToPath(new URL('../plugins/backdrops', import.meta.url));
   assert.deepEqual(scanTheme(readTree(dir)), []);
 });
 

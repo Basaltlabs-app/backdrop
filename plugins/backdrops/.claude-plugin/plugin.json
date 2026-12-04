@@ -1,0 +1,15 @@
+{
+  "name": "backdrops",
+  "displayName": "Backdrops",
+  "version": "0.4.0",
+  "description": "Animated dithered backdrops for the Claude Desktop Code tab: Still Pond, Coastal, Pine Hollow, Dusk Crescent, Fall Fox, Blossom Dawn and Firefly Meadow. /backdrop <name> to apply, /backdrop list, /backdrop off.",
+  "author": { "name": "BasaltLabs", "email": "admin@backdrop.dev", "url": "https://backdrop.dev" },
+  "homepage": "https://backdrop.dev",
+  "repository": "https://github.com/Basaltlabs-app/backdrop",
+  "license": "MIT",
+  "keywords": ["theme", "backdrop", "dither", "desktop", "mod"],
+  "icon": "./icon.png",
+  "documentationUrl": "https://backdrop.dev/docs",
+  "supportUrl": "https://backdrop.dev/support",
+  "privacyPolicyUrl": "https://backdrop.dev/privacy"
+}

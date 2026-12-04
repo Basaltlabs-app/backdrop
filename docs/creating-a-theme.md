@@ -169,7 +169,8 @@ the thing, or say so in the pull request.
 
 - `hooks/hooks.json` holds only `{ "modules": [...] }`, each a code file in `hooks/`. No command hooks.
 - `.claude-plugin/plugin.json` uses only `name`, `displayName`, `version`, `description`, `author`, `license`,
-  `homepage`, `repository`, `keywords`, `types` and `$schema`.
+  `homepage`, `repository`, `keywords`, `types` and `$schema`, plus the plugin directory's listing fields `icon`,
+  `documentationUrl`, `supportUrl`, `privacyPolicyUrl` and `termsOfServiceUrl`.
 - No `commands/`, `agents/`, `skills/`, `bin/` or `output-styles/` folders, no `.mcp.json` or `.lsp.json`.
 - No scripts or binaries (`.sh`, `.ps1`, `.bat`, `.py`, `.exe`, `.wasm` and the like), no symlinks, no submodules.
 - A `package.json` is fine without dependencies and without install scripts.

@@ -16,7 +16,7 @@
 //
 // And the tables made from register.tsx's THEMES, between their <!-- ... --> markers:
 //   README.md                    the gallery: each theme's picture, title, blurb and /backdrop <id>, two to a row
-//   plugins/backdrop/README.md   each theme's title, command and a few of its other names
+//   plugins/backdrops/README.md  each theme's title, command and a few of its other names
 // So a theme added to register.tsx shows up everywhere on the next run; only LOOK below may want a line for it.
 //
 // The themes and the browser come from tools/render-previews.mjs (register.tsx's THEMES, headless Chrome over the
@@ -465,7 +465,7 @@ async function main() {
       }
     }
     fill(join(ROOT, 'README.md'), 'gallery', galleryTable(themes), problems)
-    fill(join(ROOT, 'plugins', 'backdrop', 'README.md'), 'themes', namesTable(themes), problems)
+    fill(join(ROOT, 'plugins', 'backdrops', 'README.md'), 'themes', namesTable(themes), problems)
 
     const only = process.argv.includes('--loop') ? process.argv[process.argv.indexOf('--loop') + 1] : null
     for (const loop of process.argv.includes('--stills') ? [] : LOOPS.filter((l) => !only || l.name === only)) {

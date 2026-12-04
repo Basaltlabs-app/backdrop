@@ -1,0 +1,151 @@
+# Pages for backdrop.dev
+
+Copy for the three pages that `plugins/backdrops/.claude-plugin/plugin.json` links to. They must be live before the
+directory submission: a reviewer opens them. Nothing here is deployed.
+
+## Where the addresses live
+
+| Constant | Address now | Used in |
+| --- | --- | --- |
+| `DOCS_URL` | https://backdrop.dev/docs | plugin.json `documentationUrl` |
+| `SUPPORT_URL` | https://backdrop.dev/support | plugin.json `supportUrl`, plugins/backdrops/README.md (Support) |
+| `PRIVACY_URL` | https://backdrop.dev/privacy | plugin.json `privacyPolicyUrl`, plugins/backdrops/README.md (Support) |
+| `HOME_URL` | https://backdrop.dev | plugin.json `homepage` and `author.url` |
+| `CONTACT` | admin@backdrop.dev | plugin.json `author.email`, plugins/backdrops/README.md, SECURITY.md |
+
+To move the pages to hash routes (`https://backdrop.dev/#/privacy` and so on), change those two files and nothing
+else:
+
+```
+sed -i 's#https://backdrop.dev/\(docs\|support\|privacy\)#https://backdrop.dev/\#/\1#g' plugins/backdrops/.claude-plugin/plugin.json plugins/backdrops/README.md
+```
+
+Then run `claude plugin validate plugins/backdrops --profile directory --strict` again. The directory's docs don't say
+whether a URL with a `#` fragment is accepted for these fields; real paths are the safer choice. On a static Vercel
+site, real paths need either a file per page (`docs/index.html`, ...) or a rewrite to `index.html` in `vercel.json`.
+
+---
+
+## /privacy
+
+**Privacy**
+
+Last updated 4 December 2026.
+
+Backdrop is made by BasaltLabs. This page covers the Backdrops plugin for Claude Code and this website.
+
+**The Backdrops plugin**
+
+The plugin draws an animated scene behind the Claude Desktop session window. To remember which theme you picked, it
+writes to its own store on your computer, which Claude Code keeps for each plugin:
+
+- for each project you set a theme in: the project's folder path and the theme's name
+- for each session you set a theme in with `session`: the session's id and the theme's name, for up to 200 recent
+  sessions; older entries are deleted as new ones are written
+
+That is all it keeps. A folder path can contain your computer's user name. The plugin sends nothing anywhere: it makes
+no network requests, reads no files and sees nothing of your conversations. BasaltLabs receives no data from it.
+
+To remove what it keeps, run `/backdrop off` in a project, or uninstall the plugin.
+
+**This website**
+
+The site has no accounts, no forms, no cookies and no analytics. Studio, the live view and Mote keep your drafts and
+choices in your browser's own storage on your device; we never see them. Clearing the site's data in your browser
+removes them.
+
+Two outside services see your visit, as with any website: Vercel, which hosts the site and keeps standard request
+logs (IP address, browser, the page asked for), and Google Fonts, which serves the typefaces and receives your IP
+address when a page loads. Links to GitHub take you to GitHub, under its own privacy policy.
+
+**Children**
+
+Backdrop is a tool for developers and is not aimed at children.
+
+**Changes and contact**
+
+If this changes, we update this page and the date at the top. Questions: admin@backdrop.dev.
+
+---
+
+## /support
+
+**Support**
+
+Something not working, or an idea? Write to admin@backdrop.dev, or open an issue at
+https://github.com/Basaltlabs-app/backdrop/issues. We read both.
+
+Found a security problem? Report it privately to admin@backdrop.dev rather than in a public issue.
+
+**Common questions**
+
+- *I ran `/backdrop still-pond` and nothing changed.* Send a message in the session. A new session shows no theme
+  until a message has been sent.
+- *Nothing shows in my terminal.* Expected. Backdrops draw in the Code tab of Claude Desktop only.
+- *The scene doesn't move.* Reduced motion is probably on in your system settings. The scenes hold still then.
+- *I changed the theme, but another open session of the same project still shows the old one.* It picks up the change
+  the next time it starts.
+- *How do I remove it?* `/backdrop off` clears the theme for the project. To remove the plugin, run
+  `/plugin uninstall backdrops@backdrop`.
+
+When you write, tell us your operating system, your Claude Desktop version and the theme you picked.
+
+---
+
+## /docs
+
+**Backdrops**
+
+Animated themes for Claude Desktop, by BasaltLabs. Each theme is a quiet scene in ordered dither that moves slowly
+behind the session window while you work.
+
+**Install**
+
+From Anthropic's plugin directory, once listed, or from our marketplace in Claude Code:
+
+```
+/plugin marketplace add Basaltlabs-app/backdrop
+/plugin install backdrops@backdrop
+```
+
+Installing changes nothing until you pick a theme.
+
+**Use it**
+
+| Command | What it does |
+| --- | --- |
+| `/backdrop <name>` | Applies a theme to this project. Later sessions of the project start with it. |
+| `/backdrop <name> session` | Applies it to this session only. |
+| `/backdrop list` | Names the themes and the one that is on. `/backdrop` alone does the same. |
+| `/backdrop off` | Clears the project's theme. `/backdrop off session` clears it for this session only. |
+
+Names ignore case.
+
+**Themes**
+
+| Theme | Command | Also answers to |
+| --- | --- | --- |
+| Still Pond | `/backdrop still-pond` | `pond`, `koi` |
+| Coastal | `/backdrop coastal` | `coast` |
+| Pine Hollow | `/backdrop pine-hollow` | `pine`, `snow`, `winter` |
+| Dusk Crescent | `/backdrop dusk-crescent` | `dusk`, `crescent`, `moon` |
+| Fall Fox | `/backdrop fall-fox` | `fox`, `fall`, `autumn` |
+| Blossom Dawn | `/backdrop blossom-dawn` | `spring`, `blossom`, `rabbit` |
+| Firefly Meadow | `/backdrop firefly-meadow` | `summer`, `fireflies`, `meadow` |
+
+**Where it shows**
+
+Backdrops is a Claude Code mod. The scene draws behind the session window in the Code tab of Claude Desktop, under
+frosted glass, once a message has been sent in the session. The terminal, claude.ai chat and Cowork draw no backdrop.
+With reduced motion on, the scenes hold still.
+
+**What it does**
+
+It registers one command, `/backdrop`, sets the backdrop and draws the scene you chose. Each scene is an SVG that moves
+by its own CSS: it runs no scripts, makes no network requests and reads no files. What it keeps is on the
+[privacy page](https://backdrop.dev/privacy).
+
+**Source**
+
+MIT licensed, at https://github.com/Basaltlabs-app/backdrop in `plugins/backdrops`. Help:
+[support](https://backdrop.dev/support).
