@@ -40,13 +40,15 @@ The plugin draws an animated scene behind the Claude Desktop session window. To 
 writes to its own store on your computer, which Claude Code keeps for each plugin:
 
 - for each project you set a theme in: the project's folder path and the theme's name
-- for each session you set a theme in with `session`: the session's id and the theme's name, for up to 200 recent
-  sessions; older entries are deleted as new ones are written
+- for each session where you add `session` to the command, to set or clear a theme for that session only: the
+  session's id and the theme's name, or that the session has none. It keeps up to 200 such sessions and deletes the
+  oldest as new ones are written.
 
 That is all it keeps. A folder path can contain your computer's user name. The plugin sends nothing anywhere: it makes
 no network requests, reads no files and sees nothing of your conversations. BasaltLabs receives no data from it.
 
-To remove what it keeps, run `/backdrop off` in a project, or uninstall the plugin.
+`/backdrop off` in a project deletes that project's entry and the current session's. Entries for other sessions stay
+until newer ones take their place.
 
 **This website**
 

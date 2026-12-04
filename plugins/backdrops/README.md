@@ -56,8 +56,9 @@ It registers one command, `/backdrop`, sets the backdrop and draws the scene you
 moves by its own CSS: it runs no scripts, makes no network requests and reads no files.
 
 To remember your choice, the plugin uses its own store on your machine. It keeps the theme name for each project,
-keyed by the project's folder path, and for up to 200 recent sessions, keyed by session id. Nothing leaves your
-machine. `/backdrop off` removes the project's entry.
+keyed by the project's folder path, and for each session where you add `session` to the command, keyed by session id
+(up to 200, oldest deleted first). Nothing leaves your machine. `/backdrop off` deletes the project's entry and the
+current session's.
 
 ## Troubleshooting
 

@@ -32,8 +32,10 @@ No. It declares no connectors and makes no network requests. `claude plugin vali
 `$.process` or `$.env` calls.
 
 **How long does it keep data?**
-A project's entry stays until the user runs `/backdrop off` in that project or removes the plugin. Session entries are
-capped at the 200 most recent; older ones are deleted when a new one is written.
+A project's entry stays until the user runs `/backdrop off` in that project, which also deletes the current
+session's entry. A session gets an entry only when the user adds `session` to the command (a theme, or none for that
+session). Session entries are capped at the 200 most recent; older ones are deleted when a new one is written. Whether
+uninstalling the plugin deletes its store is not confirmed; don't claim it.
 
 **Is it intended for people under 18?**
 No. It is a general-audience developer tool, not aimed at children.

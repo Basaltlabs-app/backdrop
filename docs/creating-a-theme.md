@@ -48,9 +48,9 @@ your-theme/
 
 One id names everything: the plugin (`name` in `plugin.json`), the command people type (`/<theme-id>`), and your
 entry file here (`themes/<login>/<theme-id>.json`). It is 2 to 40 lowercase letters, digits or dashes, and must not
-be taken by someone else's entry. `backdrop` is reserved. Claude Code refuses plugin names that start with
-`claude-`, `anthropic-`, `anthropics-` or `cc-plugin-`, and names such as `claude` or `claude-code`, so pick
-something else.
+be taken by someone else's entry. `backdrop` and `backdrops` are reserved. Claude Code refuses plugin names that
+start with `claude-`, `anthropic-`, `anthropics-` or `cc-plugin-`, and names such as `claude` or `claude-code`, so
+pick something else.
 
 ### The hooks module
 
