@@ -1,0 +1,6 @@
+{
+  "repo": "Basaltlabs-app/backdrop-flow-test",
+  "sha": "45d86d52dfd98a82fbb512ed249de320a9c4ef9e",
+  "name": "Flow Test",
+  "command": "/flow-test"
+}
