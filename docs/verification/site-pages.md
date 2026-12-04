@@ -98,7 +98,7 @@ When you write, tell us your operating system, your Claude Desktop version and t
 
 **Backdrops**
 
-Animated themes for Claude Desktop, by BasaltLabs. Each theme is a quiet scene in ordered dither that moves slowly
+Animated themes for Claude Desktop, by BasaltLabs. Each theme is a quiet animated scene that moves slowly
 behind the session window while you work.
 
 **Install**

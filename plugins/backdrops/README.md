@@ -1,6 +1,6 @@
 # Backdrops
 
-Animated themes for Claude Desktop, by BasaltLabs. Each theme is a quiet scene drawn in ordered dither that moves
+Animated themes for Claude Desktop, by BasaltLabs. Each theme is a quiet animated scene that moves
 slowly behind the session window while you work.
 
 ![Still Pond: two koi turning under lily pads.](previews/still-pond.png)
