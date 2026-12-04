@@ -28,25 +28,25 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { crc32 } from 'node:zlib'
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const PLUGIN = join(ROOT, 'plugins', 'backdrop')
+export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+export const PLUGIN = join(ROOT, 'plugins', 'backdrop')
 const REGISTER = join(PLUGIN, 'hooks', 'register.tsx')
-const W = 1440
-const H = 900
+export const W = 1440
+export const H = 900
 
 // The moment each theme is caught, in seconds of the scene's clock. 0 is the frame a scene stands at with reduced
 // motion, which its maker chose; a theme left out gets 0. `--sheet` shows the frames to choose from.
-const POSE = {
+export const POSE = {
   'still-pond': 10.5, // the two koi apart, both in full
   'firefly-meadow': 7.5, // the deer with its head up
 }
-const poseOf = (id) => POSE[id] ?? 0
+export const poseOf = (id) => POSE[id] ?? 0
 
-const INK = '#F2F2EE'
-const GROUND = '#050505'
-const MUTED = '#8A8A86'
-const ACCENT = '#D4FF3A'
-const FONTS = 'https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=JetBrains+Mono:wght@400;500&display=block'
+export const INK = '#F2F2EE'
+export const GROUND = '#050505'
+export const MUTED = '#8A8A86'
+export const ACCENT = '#D4FF3A'
+export const FONTS = 'https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=JetBrains+Mono:wght@400;500&display=block'
 
 // ---- themes, read from register.tsx
 
@@ -63,7 +63,7 @@ registerHooks({
 })
 
 /** The THEMES list of register.tsx, evaluated with its scene imports: [{ id, title, blurb, scene, glass }]. */
-async function loadThemes(work) {
+export async function loadThemes(work) {
   const src = readFileSync(REGISTER, 'utf8')
   const list = src.match(/^const THEMES\b[^=]*=\s*(\[[\s\S]*?\n\])/m)
   if (!list) throw new Error(`no THEMES list found in ${REGISTER}`)
@@ -107,7 +107,7 @@ function findChrome() {
   throw new Error('Chrome or Chromium not found: set CHROME to its path')
 }
 
-async function openBrowser(work) {
+export async function openBrowser(work) {
   const port = 9300 + Math.floor(Math.random() * 600)
   const proc = spawn(findChrome(), [
     '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${join(work, 'profile')}`, '--hide-scrollbars',
@@ -179,18 +179,18 @@ async function connect(url, work) {
     await loaded
     await evaluate('document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))')
   }
-  const shot = async () => Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64')
+  const shot = async (clip) => Buffer.from((await send('Page.captureScreenshot', { format: 'png', ...(clip && { clip: { ...clip, scale: 1 } }) })).data, 'base64')
   return { ws, load, evaluate, shot }
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 /**
  * Puts a real copy in place of every <use>, under a group that carries the use's attributes, its transform and its
  * x and y. Animations inside a <use> run in a hidden copy that document.getAnimations() cannot reach, so they could
  * not be held at a moment; as real copies they can, and they draw the same.
  */
-const EXPAND_USES = `(() => {
+export const EXPAND_USES = `(() => {
   const NS = 'http://www.w3.org/2000/svg'
   const own = new Set(['href', 'xlink:href', 'x', 'y', 'width', 'height', 'transform'])
   for (let pass = 0; pass < 8; pass++) {
@@ -214,9 +214,9 @@ const EXPAND_USES = `(() => {
 })()`
 
 /** Every animation of the page held at t seconds. */
-const seek = (t) => `(() => { for (const a of document.getAnimations()) { a.pause(); a.currentTime = ${t * 1000} } })()`
+export const seek = (t) => `(() => { for (const a of document.getAnimations()) { a.pause(); a.currentTime = ${t * 1000} } })()`
 
-const scenePage = (svg) => `<!doctype html><html><head><meta charset="utf-8"><style>
+export const scenePage = (svg) => `<!doctype html><html><head><meta charset="utf-8"><style>
 html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:#000}svg{display:block;width:${W}px;height:${H}px}
 *{animation-play-state:paused!important}
 </style></head><body>${svg}</body></html>`
@@ -225,7 +225,7 @@ html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:#000}sv
 
 /** One theme's scene at t seconds, 1440x900, as PNG. */
 const FROZEN_BADLY = []
-async function renderScene(b, theme, t) {
+export async function renderScene(b, theme, t) {
   await b.load(scenePage(theme.scene), W, H)
   await b.evaluate(EXPAND_USES)
   // What the seek below cannot hold: a <use> left over (of a <symbol>, say) and SMIL animation elements.
@@ -249,11 +249,11 @@ async function renderScene(b, theme, t) {
 
 // ---- the composed images
 
-const dataUrl = (png) => `data:image/png;base64,${png.toString('base64')}`
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+export const dataUrl = (png) => `data:image/png;base64,${png.toString('base64')}`
+export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
 /** A whole scene drawn into a w x h canvas: pixel for pixel when `sharp` (for exact halves), else smoothly. */
-const tile = (i, w, h, sharp) => `<canvas class="tile" data-src="${i}" data-sharp="${sharp ? 1 : 0}" width="${w}" height="${h}"></canvas>`
+export const tile = (i, w, h, sharp) => `<canvas class="tile" data-src="${i}" data-sharp="${sharp ? 1 : 0}" width="${w}" height="${h}"></canvas>`
 
 // The wordmark as dither dots, made the way backdrop.dev's logo is (tools/build_logo.py in the site): Archivo 800
 // sampled onto a cell grid, each kept cell a square half its pitch, then the lime cursor block.
@@ -303,7 +303,7 @@ canvas{display:block;flex:none}
 `
 
 /** A page of w x h: { html, w, h }. `srcs` are the images its tiles draw. */
-const page = (w, h, css, body, srcs = []) => ({
+export const page = (w, h, css, body, srcs = []) => ({
   w,
   h,
   html: `<!doctype html><html><head><meta charset="utf-8">
@@ -348,7 +348,7 @@ function setPage(themes, renders) {
   }).join('')
   const brand = `<div class="brand">
   <canvas data-logo data-rows="16" data-pitch="${onTop ? 6 : 4}"></canvas>
-  <div class="line">Animated themes for Claude Desktop, in dither.</div>
+  <div class="line">Animated themes for Claude Desktop.</div>
   <div class="install mono">/plugin install backdrop@backdrop</div></div>`
   return page(w, h, `
 .wrap{width:100%;height:100%;display:flex;align-items:center;justify-content:center;gap:${onTop ? 64 : 2 * GAP}px;flex-direction:${onTop ? 'column' : 'row'}}
@@ -402,7 +402,7 @@ function socialPage(themes, renders) {
 `, `<div class="wrap">
   <div class="text">
     <canvas data-logo data-rows="16" data-pitch="4"></canvas>
-    <div class="line">Animated themes for Claude Desktop, in dither.</div>
+    <div class="line">Animated themes for Claude Desktop.</div>
     <div class="install mono">/plugin marketplace add<br>Basaltlabs-app/backdrop</div>
   </div>
   <div class="side"><div class="grid">${grid}</div></div>
@@ -466,7 +466,7 @@ function chunk(type, data) {
   return Buffer.concat([head, data, crc])
 }
 
-function write(file, png) {
+export function write(file, png) {
   png = withoutDash(png)
   writeFileSync(file, png)
   const w = png.readUInt32BE(16)
@@ -476,7 +476,7 @@ function write(file, png) {
 }
 
 // document.fonts.check() can say yes for a family that never loaded; this asks for a loaded face by name.
-const FONTS_LOADED = `['Archivo', 'JetBrains Mono'].every(name =>
+export const FONTS_LOADED = `['Archivo', 'JetBrains Mono'].every(name =>
   [...document.fonts].some(f => f.family.replace(/["']/g, '') === name && f.status === 'loaded'))`
 
 async function main() {
@@ -533,4 +533,5 @@ async function main() {
   if (problems.length) process.exitCode = 1
 }
 
-await main()
+// Run only when called as a script: tools/render-readme.mjs imports the helpers above.
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main()
