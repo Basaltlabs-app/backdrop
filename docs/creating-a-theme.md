@@ -220,11 +220,14 @@ git.) A screenshot from Claude Desktop cropped to 16:10 works too.
 
 ## Check it
 
+Run these from the folder that holds your theme folder, not from inside it, with your folder's name in place of
+`your-theme`:
+
 ```bash
 claude plugin validate ./your-theme
 ```
 
-Then run the same check CI runs on your theme:
+Then run the same check CI runs on your theme. Clone the registry next to your theme, not inside it:
 
 ```bash
 git clone https://github.com/Basaltlabs-app/backdrop.git backdrop-registry
@@ -241,7 +244,8 @@ in your `.gitignore` (the template does). CI also checks that `plugin.json` name
 
 ## Open the pull request
 
-Push your theme to a **public** GitHub repo. Copy the full commit id you want published (`git rev-parse HEAD`). The
+Push your theme to a **public** GitHub repo. A repo made with Use this template is already on GitHub: commit and
+push your changes to it. Copy the full commit id you want published (`git rev-parse HEAD`). The
 commit must be on a branch or tag of that repo.
 
 Then add one file here, `themes/<your GitHub login>/<theme-id>.json`:
@@ -317,6 +321,12 @@ People install it with:
 ```
 /plugin marketplace add Basaltlabs-app/backdrop
 /plugin install night-train@backdrop
+```
+
+or, on Claude Code 2.1.275 or later, in one line:
+
+```
+/plugin install night-train --marketplace Basaltlabs-app/backdrop
 ```
 
 and turn it on with `/night-train`. Claude Code installs your repo at the pinned commit. New commits in your repo
