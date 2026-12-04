@@ -4,6 +4,16 @@
 // level its ink. So every material keeps its own inks, the dither stays square to the screen whatever moves under it,
 // and the cells stay about 4 CSS pixels on any window. Motion is stepped on one shared clock of FPS ticks a second, so
 // the filter runs a few times a second and not on every frame.
+//
+// Two things make stray pixels, and every scene guards against both:
+// - Edges. Chrome draws with the GPU, which ignores shape-rendering:crispEdges, so on any window but the scene's own
+//   size every edge is anti-aliased. An edge pixel's grey then lies between the two shapes' greys and lands on
+//   whatever inks sit between them in the table: a pale or dark line round a figure, a rim round a petal. A layer of
+//   figures drawn over nothing goes through `crisp` (see crispFilter), which makes each pixel wholly in or out, so its
+//   edges keep the figure's own greys.
+// - Greys between levels on small things. The Bayer tile turns a grey between two levels into a pattern of the two
+//   inks, which is right for a sky but breaks a speck, a petal, a blade or a band of fur into odd cells. Cell art and
+//   anything a few cells across takes whole levels (`ink`, `band`), so the tile cannot change it.
 
 export const FPS = 12
 export const TICK = 1 / FPS
@@ -40,9 +50,87 @@ export function lift(p: Palette, mat: string, dv: number, span = (p.size[mat] ??
   return greyOf(Math.max(0, dv) * span, p.total)
 }
 
-/** One ink of a material, flat, whatever the Bayer tile adds. */
+/** The bytes the Bayer tile adds (see bayerPattern), smallest and largest, over tiles of 4 and 8. */
+function tileBytes(total: number): [number, number] {
+  const bytes = [4, 8].flatMap(order =>
+    Array.from({ length: order * order }, (_, t) => Math.round(clamp((0.1 + 0.8 * (1 - (t + 0.5) / (order * order))) / total) * 255)),
+  )
+  return [Math.min(...bytes), Math.max(...bytes)]
+}
+
+/**
+ * One ink of a material, flat, whatever the Bayer tile adds: a grey whose byte, plus any byte the tile adds, still
+ * falls on this level. A twentieth of a level up where that holds; where rounding to bytes leaves less room than
+ * that (a long table), the byte with the most room on both sides.
+ */
 export function ink(p: Palette, mat: string, k: number): string {
-  return greyOf((p.start[mat] ?? 0) + k + 0.05, p.total)
+  const level = (p.start[mat] ?? 0) + k
+  const [lo, hi] = tileBytes(p.total)
+  const room = (b: number) => Math.min(((b + lo) * p.total) / 255 - level, level + 1 - ((b + hi) * p.total) / 255)
+  let b = Math.round(clamp((level + 0.05) / p.total) * 255)
+  if (room(b) <= 1e-6) {
+    for (let c = Math.floor((level * 255) / p.total) - 2; c <= Math.ceil(((level + 1) * 255) / p.total) + 2; c++) if (c >= 0 && c <= 255 && room(c) > room(b)) b = c
+  }
+  const h = b.toString(16).padStart(2, '0')
+  return `#${h}${h}${h}`
+}
+
+/** The flat ink nearest value v (0 to 1) on a material's ramp: for cell art, whose bands the tile must not break. */
+export function band(p: Palette, mat: string, v: number): string {
+  return ink(p, mat, Math.round(clamp(v) * ((p.size[mat] ?? 1) - 1)))
+}
+
+/**
+ * The filter that keeps a layer's edges whole: every pixel is either in (its alpha below a half goes) or out, and
+ * keeps its colour, so an anti-aliased edge never carries a grey between the layer and what lies under it. Put it on
+ * a group of figures drawn over nothing, outside any transform that moves them, and with no blend modes inside.
+ * Use it through `crisp`, with CRISP_CSS in the scene's style.
+ */
+export function crispFilter(id = 'cr'): string {
+  return (
+    `<filter id="${id}" color-interpolation-filters="sRGB">` +
+    `<feComponentTransfer><feFuncA type="discrete" tableValues="0 1"/></feComponentTransfer></filter>`
+  )
+}
+
+/**
+ * Chrome, drawing an inline SVG, applies the filter after the edges are anti-aliased once a blended or filtered layer
+ * earlier in the scene overlaps the group, so the snap does nothing. A group of its own on the compositor
+ * (will-change) always gets the filter on its own pixels. An SVG in an <img> is right either way. will-change is not
+ * an animation, so reduced motion keeps it.
+ */
+export const CRISP_CSS = '.ck{will-change:transform}'
+
+/** A layer of figures drawn over nothing, kept whole at its edges (see crispFilter). */
+export const crisp = (inner: string, id = 'cr') => `<g class="ck" filter="url(#${id})">${inner}</g>`
+
+/**
+ * A cell of fur that differs from all four of its neighbours in the same part and ink takes their most common level,
+ * so the shading falls in clean bands. Cells marked keep (an eye, a nose, ear tips) stay as drawn. `o` is the part.
+ */
+export type Lit<M> = { o: number; mat: M; lv: number; keep: boolean }
+export function settle<M>(lit: (Lit<M> | null)[][]): void {
+  const sides: [number, number][] = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ]
+  for (let pass = 0; pass < 2; pass++) {
+    const next = lit.map(row => row.map(c => c?.lv ?? 0))
+    lit.forEach((row, y) =>
+      row.forEach((c, x) => {
+        if (c === null || c.keep) return
+        const near = sides.map(([dx, dy]) => lit[y + dy]?.[x + dx]).filter((n): n is Lit<M> => n != null && n.o === c.o && n.mat === c.mat && !n.keep)
+        if (near.length < 3 || near.some(n => n.lv === c.lv)) return
+        const count = new Map<number, number>()
+        for (const n of near) count.set(n.lv, (count.get(n.lv) ?? 0) + 1)
+        const best = [...count].sort((a, b) => b[1] - a[1] || Math.abs(a[0] - c.lv) - Math.abs(b[0] - c.lv))[0]
+        if (best) (next[y] as number[])[x] = best[0]
+      }),
+    )
+    lit.forEach((row, y) => row.forEach((c, x) => c && (c.lv = next[y]?.[x] ?? c.lv)))
+  }
 }
 
 /** The filter that turns greys into inks. */

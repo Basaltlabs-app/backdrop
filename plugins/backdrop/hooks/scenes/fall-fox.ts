@@ -8,7 +8,7 @@
 // upper left, then cut into layers that move about their own pivots. Every grey is mapped to its ink by the shared
 // dither (see dither.ts), and every motion steps on its 12 fps clock.
 
-import { FPS, bayerPattern, cellRules, delayFor, ditherFilter, grey, ink, lift, num, palette, phaseOf, rnd } from './dither'
+import { CRISP_CSS, FPS, type Lit, band, bayerPattern, cellRules, crisp, crispFilter, delayFor, ditherFilter, grey, ink, lift, num, palette, phaseOf, rnd, settle } from './dither'
 
 const VW = 1440
 const VH = 900
@@ -90,10 +90,10 @@ function farTrunks(): { body: string; shadows: string } {
     const x = Math.round((u * VW) / C) * C
     const foot = HORIZON + Math.round(2 + 4 * rnd(i + 50)) * C
     const near = rnd(i + 60) > 0.45
-    add(grey(P, 'haze', near ? 0.06 : 0.2), `M${x} -10h${w}V${foot}h${-w}z`)
+    add(band(P, 'haze', near ? 0.06 : 0.2), `M${x} -10h${w}V${foot}h${-w}z`)
     // The side facing the sun, brighter the nearer the trunk stands to it.
     const lit = 0.3 + 0.2 * Math.max(0, 1 - Math.abs(x - SUN.x) / 700)
-    add(grey(P, 'haze', near ? lit - 0.08 : lit), `M${x} -10h${C}V${foot}h${-C}z`)
+    add(band(P, 'haze', near ? lit - 0.08 : lit), `M${x} -10h${C}V${foot}h${-C}z`)
     // A long shadow across the floor, away from the sun.
     const len = 60 + 70 * rnd(i + 70)
     const run = Math.sign(x - SUN.x) * len * 1.6 + len * 0.6
@@ -103,7 +103,7 @@ function farTrunks(): { body: string; shadows: string } {
 }
 
 /** The floor: sunlit leaf litter near the light, cool towards the viewer, quiet under the chat. */
-function floor(shadows: string): { defs: string; body: string } {
+function floor(shadows: string): { defs: string; body: string; litter: string } {
   const at = (y: number) => 0.74 - 0.56 * y ** 0.75
   let stops = ''
   let shade = ''
@@ -138,19 +138,20 @@ function floor(shadows: string): { defs: string; body: string } {
     const y0 = HORIZON + 14 + (VH - HORIZON) * rnd(i * 3 + 7) ** 1.3
     const x = Math.round((u * VW) / C)
     const y = Math.round(y0 / C)
-    const len = 1 + Math.floor(rnd(i + 900) * 3)
+    const len = 2 + Math.floor(rnd(i + 900) * 2)
     const near = 1 - (y0 - HORIZON) / (VH - HORIZON)
     const base = at(1 - near)
     const g =
       side > 0.3
-        ? grey(P, 'floor', Math.max(0, base - 0.12 + 0.1 * rnd(i + 77)))
+        ? band(P, 'floor', base - 0.12 + 0.1 * rnd(i + 77))
         : rnd(i + 31) > 0.5
-          ? grey(P, 'leaf', 0.1 + 0.35 * near * rnd(i + 5))
-          : grey(P, 'floor', Math.min(1, base + (rnd(i + 9) - 0.5) * 0.4))
+          ? band(P, 'leaf', 0.1 + 0.35 * near * rnd(i + 5))
+          : band(P, 'floor', base + (rnd(i + 9) - 0.5) * 0.4)
     add(g, `M${x} ${y}h${len}v1h${-len}z`)
   }
-  body += `<g transform="scale(${C})">${[...byGrey].map(([g, d]) => `<path d="${d}" fill="${g}"/>`).join('')}</g>`
-  return { defs, body }
+  // Each bit of litter is two or three cells in one flat ink, a layer of its own over the floor.
+  const litter = `<g transform="scale(${C})">${[...byGrey].map(([g, d]) => `<path d="${d}" fill="${g}"/>`).join('')}</g>`
+  return { defs, body, litter }
 }
 
 /** Leaf sprites as rows of cells: a maple-ish leaf and a beech leaf. 1 is the leaf, 2 its vein. */
@@ -212,7 +213,7 @@ function trunk(x: number, w: number, foot: number): string {
     const cy = Math.round((40 + (foot - 80) * rnd(i * 7 + x)) / C) * C
     cracks += `M${cx} ${cy}h${C}v${C * (3 + Math.floor(4 * rnd(i + x)))}h${-C}z`
   }
-  return out + `<path d="${cracks}" fill="${b(0.02)}"/>`
+  return out + `<path d="${cracks}" fill="${ink(P, 'bark', 0)}"/>`
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -271,7 +272,7 @@ function massDefs(): string {
   return ramp('mL', 0.8, 0.5) + ramp('mF', 0.62, 0.14) + ramp('mB', 0.34, 0.04)
 }
 
-function masses(list: Mass[], seed: number, idp: string): { defs: string; body: string } {
+function masses(list: Mass[], seed: number, idp: string): { defs: string; body: string; specks: string } {
   let defs = ''
   let body = ''
   // Specks are square dots, a cell each, drawn as zero-length strokes with square caps: a few bytes a speck.
@@ -282,7 +283,7 @@ function masses(list: Mass[], seed: number, idp: string): { defs: string; body: 
     defs += `<path id="${id}" d="${outline(m, seed + i * 7)}"/>`
     if (tone > 0) body += `<use href="#${id}" fill="url(#mL)"/>`
     body += `<use href="#${id}" transform="translate(${C * 2} ${C * 3})" fill="url(#m${tone > 0 ? 'F' : 'B'})"/>`
-    const count = Math.round((rx * ry) / (tone > 0 ? 100 : 260))
+    const count = Math.round((rx * ry) / (tone > 0 ? 130 : 340))
     for (let k = 0; k < count; k++) {
       const s = seed + i * 131 + k
       const a = TAU * rnd(s)
@@ -294,12 +295,10 @@ function masses(list: Mass[], seed: number, idp: string): { defs: string; body: 
       const base = tone > 0 ? 0.62 + (0.14 - 0.62) * t : 0.34 + (0.04 - 0.34) * t
       // Leaves catch the light more towards the sun, and the gaps between them are deep.
       const lit = rnd(s + 29) < 0.55 - 0.35 * t
-      const v = Math.round(Math.min(1, Math.max(0, base + (lit ? 0.24 : -0.2))) * 10) / 10
-      const g = grey(P, 'leaf', v)
+      // Every leaf is two cells in one flat ink, so the tile never breaks it into odd cells.
+      const g = band(P, 'leaf', base + (lit ? 0.24 : -0.2))
       const cell = [Math.round(px / C), Math.round(py / C)] as [number, number]
-      specks.set(g, [...(specks.get(g) ?? []), cell])
-      // Most leaves are two cells.
-      if (rnd(s + 41) < 0.6) specks.set(g, [...(specks.get(g) ?? []), [cell[0] + (rnd(s + 43) < 0.5 ? 1 : 0), cell[1] + 1]])
+      specks.set(g, [...(specks.get(g) ?? []), cell, [cell[0] + (rnd(s + 43) < 0.5 ? 1 : 0), cell[1] + 1]])
     }
   })
   // Sorted by row, each speck is a short relative move from the last, in cells.
@@ -316,8 +315,8 @@ function masses(list: Mass[], seed: number, idp: string): { defs: string; body: 
     })
     dots += `<path d="${d.replace(/ -/g, '-')}" stroke="${g}"/>`
   }
-  body += `<g transform="scale(${C}) translate(.5 .5)" stroke-width="1" stroke-linecap="square" fill="none">${dots}</g>`
-  return { defs, body }
+  // The specks are a layer of their own, so their edges never blend with the leaves under them.
+  return { defs, body, specks: `<g transform="scale(${C}) translate(.5 .5)" stroke-width="1" stroke-linecap="square" fill="none">${dots}</g>` }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -478,6 +477,8 @@ const FX0 = -3
 const FX1 = Math.ceil(43.5 * K)
 const FY0 = -Math.ceil(29.6 * K)
 
+const shadeOf = (p: Part, h: Hit) => p.base + p.gain * Math.max(0, h.nx * (LIGHT[0] ?? 0) + h.ny * (LIGHT[1] ?? 0) + h.nz * (LIGHT[2] ?? 0))
+
 function foxCells(): Cell[][] {
   // A cell's centre in the fox's own units.
   const u = (c: number) => (c + 0.5) / K
@@ -500,40 +501,50 @@ function foxCells(): Cell[][] {
     [0, 1],
     [0, -1],
   ]
-  const grid: Cell[][] = []
+  const lit: (Lit<Mat> | null)[][] = []
   for (let y = FY0; y < 1; y++) {
-    const row: Cell[] = []
+    const row: (Lit<Mat> | null)[] = []
     for (let x = FX0; x < FX1; x++) {
       const o = at(x, y)
       const p = FOX_PARTS[o]
       if (o < 0 || p === undefined) {
-        row.push({ layer: '', g: '', under: '' })
+        row.push(null)
         continue
       }
       const h = p.hit(u(x), u(y)) as Hit
-      const lam = Math.max(0, h.nx * (LIGHT[0] ?? 0) + h.ny * (LIGHT[1] ?? 0) + h.nz * (LIGHT[2] ?? 0))
-      // Fur: a little noise and faint strands.
-      let v = p.base + p.gain * lam + 0.035 * (rnd(x * 17 + y * 131) - 0.5) + 0.025 * Math.sin(x * 0.8 + y * 2.2)
-      // A part in front shades the cells of the one behind that touch it; open sides get a rim above, a shade below.
+      // Fur in flat bands lit from the upper left. A part in front shades the cells of the one behind that touch it
+      // by a level; open sides towards the light catch a rim a level up.
+      let v = shadeOf(p, h)
+      let step = 0
       for (const [dx, dy] of sides) {
         const n = at(x + dx, y + dy)
-        if (n > o) v -= 0.1
-        else if (n < 0 && (dx > 0 || dy < 0)) v += 0.05
-        else if (n < 0) v -= 0.06
+        if (n > o) step = -1
+        else if (n < 0 && (dx > 0 || dy < 0) && step === 0) step = 1
       }
       let mat: Mat = p.mat
+      let keep = false
       const m = marking(p, u(x), u(y), h)
       if (m) {
         mat = m.mat
         v += m.add
+        keep = mat !== p.mat || Math.abs(m.add) >= 0.16
       }
-      const span = (P.size[mat] ?? 1) - 1
-      const qv = Math.round(Math.min(1, Math.max(0, v)) * span * 3) / (span * 3)
-      const under = o > 0 && FOX_PARTS[0]?.hit(u(x), u(y)) ? grey(P, 'leaf', 0.15) : ''
-      row.push({ layer: p.layer, g: mat === 'bark' ? ink(P, 'bark', 0) : grey(P, mat, qv), under })
+      const top = (P.size[mat] ?? 1) - 1
+      row.push({ o, mat, lv: Math.max(0, Math.min(top, Math.round(Math.min(1, Math.max(0, v)) * top) + (keep ? 0 : step))), keep })
     }
-    grid.push(row)
+    lit.push(row)
   }
+  settle(lit)
+  const body = FOX_PARTS[0] as Part
+  const grid: Cell[][] = lit.map((row, j) =>
+    row.map((c, i) => {
+      if (c === null) return { layer: '', g: '', under: '' }
+      const p = FOX_PARTS[c.o] as Part
+      const bh = c.o > 0 ? body.hit(u(FX0 + i), u(FY0 + j)) : null
+      const under = bh ? band(P, 'leaf', shadeOf(body, bh) - 0.08) : ''
+      return { layer: p.layer, g: c.mat === 'bark' ? ink(P, 'bark', 0) : ink(P, c.mat, c.lv), under }
+    }),
+  )
   return grid
 }
 
@@ -565,17 +576,19 @@ function layerPaths(grid: Cell[][], layer: string, ox: number, oy: number): stri
 
 // Slow breath, an ear flick now and then, the tail tip stirring: periods that seldom line up.
 const BREATH = 5
-const BREATH_AMP = 0.04
+// The breath in whole cells: for these ticks of each breath the body is drawn a cell taller, so no row of fur ever
+// lands between cells and blends with the next.
+const BREATH_IN: [number, number] = [22, 48]
 const FLICK = 13
 const FLICK_ANGLES = [0, -10, -17, -12, -4, -3, -8, -11, -7, -3, -1, 0]
 const STIR = 18
 
-const breathAt = (p: number) => 1 + BREATH_AMP * (0.5 - 0.5 * Math.cos(TAU * p))
+const breathOf = (grid: Cell[][]) => 1 + 1 / -Math.min(...grid.flatMap((row, j) => (row.some(c => c.layer === 'body') ? [j + FY0] : [])))
+const inhaled = (tick: number) => tick >= BREATH_IN[0] && tick < BREATH_IN[1]
 
 function foxCss(): string {
-  let br = ''
-  const nb = 20
-  for (let j = 0; j <= nb; j++) br += `${num((j / nb) * 100, 3)}%{transform:scaleY(${num(breathAt(j / nb), 4)})}`
+  const up = num(breathOf(foxCells()), 4)
+  const n = BREATH * FPS
   // The flick, one keyframe a tick so it steps on the shared clock: back, a rebound, a smaller second flick, still.
   const ticks = FLICK * FPS
   const at0 = Math.round(ticks * 0.86)
@@ -590,13 +603,14 @@ function foxCss(): string {
     st += `${num(p * 100, 3)}%{transform:rotate(${num(a, 2)}deg)}`
   }
   return (
-    `@keyframes br{${br}}.br{animation:br ${BREATH}s steps(${(BREATH * FPS) / nb}) infinite}` +
+    `@keyframes br{0%{transform:scaleY(1)}${num((BREATH_IN[0] / n) * 100, 3)}%{transform:scaleY(${up})}` +
+    `${num((BREATH_IN[1] / n) * 100, 3)}%{transform:scaleY(1)}}.br{animation:br ${BREATH}s step-end infinite}` +
     `${flick}.ef{animation:ef ${FLICK}s steps(1) infinite}` +
     `@keyframes ts{${st}}.ts{animation:ts ${STIR}s steps(${(STIR * FPS) / 24}) infinite}`
   )
 }
 
-function fox(): string {
+function fox(): { shadow: string; body: string } {
   const grid = foxCells()
   const breath = delayFor(T0 / BREATH, BREATH)
   const flick = delayFor(T0 / FLICK + 0.3, FLICK)
@@ -607,17 +621,19 @@ function fox(): string {
   const body = Math.round(BODY_X * K)
   const at = (px: number, py: number, inner: string) => `<g transform="translate(${FX0 + FX1 - px} ${py})">${inner}</g>`
   // A contact shadow on the floor first, then body, head, tail, tip and ear, back to front.
-  const shadow = `<ellipse cx="${num(FOX_X + (FX0 + FX1 - 22 * K) * C, 1)}" cy="${FOX_Y + 2}" rx="${num(23 * K * C, 1)}" ry="${3.4 * C}" fill="${grey(P, 'floor', 0.02)}"/>`
-  return (
-    shadow +
+  const shadow = `<ellipse cx="${num(FOX_X + (FX0 + FX1 - 22 * K) * C, 1)}" cy="${FOX_Y + 2}" rx="${num(23 * K * C, 1)}" ry="${3.4 * C}" fill="${ink(P, 'floor', 0)}"/>`
+  // The shadow is its own layer: drawn with the fox, its edge under the fur would blend the two greys.
+  return {
+    shadow,
+    body:
     `<g transform="translate(${FOX_X} ${FOX_Y}) scale(${C})">` +
-    at(body, 0, `<g class="br" style="animation-delay:${breath}" transform="scale(1 ${num(breathAt(phaseOf(breath, BREATH)), 4)})">${layerPaths(grid, 'body', body, 0)}</g>`) +
+    at(body, 0, `<g class="br" style="animation-delay:${breath}" transform="scale(1 ${inhaled(Math.round(phaseOf(breath, BREATH) * BREATH * FPS)) ? num(breathOf(grid), 4) : 1})">${layerPaths(grid, 'body', body, 0)}</g>`) +
     at(0, 0, layerPaths(grid, 'head', 0, 0)) +
     at(0, 0, layerPaths(grid, 'tail', 0, 0)) +
     at(tip.x, tip.y, `<g class="ts" style="animation-delay:${stir}" transform="rotate(0)">${layerPaths(grid, 'tip', tip.x, tip.y)}</g>`) +
     at(ear.x, ear.y, `<g class="ef" style="animation-delay:${flick}" transform="rotate(0)">${layerPaths(grid, 'ear', ear.x, ear.y)}</g>`) +
-    `</g>`
-  )
+    `</g>`,
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -732,8 +748,10 @@ function build(): string {
   const f = floor(far.shadows)
   const top = masses(MASSES, 1000, 'm')
   const lv = leaves()
+  const fx = fox()
   const style =
     `rect,path,ellipse,use{shape-rendering:crispEdges}` +
+    CRISP_CSS +
     r.css +
     foxCss() +
     leavesCss() +
@@ -743,17 +761,20 @@ function build(): string {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VW} ${VH}" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">` +
     `<style>${style}</style>` +
-    `<defs>${ditherFilter(P, 'dither', VW, VH)}${bayerPattern(P, 'bay', 4, C)}${h.defs}${r.defs}${f.defs}${massDefs()}${top.defs}</defs>` +
+    `<defs>${ditherFilter(P, 'dither', VW, VH)}${crispFilter()}${bayerPattern(P, 'bay', 4, C)}${h.defs}${r.defs}${f.defs}${massDefs()}${top.defs}</defs>` +
     `<g filter="url(#dither)" style="isolation:isolate">` +
     h.body +
     r.body +
-    far.body +
+    crisp(far.body) +
     f.body +
-    fallen() +
-    `<g class="el"><g class="tl">${trunk(52, 84, HORIZON + 120)}</g></g>` +
-    `<g class="er">${trunk(1424, 96, HORIZON + 150)}<g class="fx">${fox()}</g></g>` +
-    top.body +
-    `<g class="el">${lv.left}</g><g class="er">${lv.right}</g>` +
+    crisp(f.litter) +
+    crisp(fallen()) +
+    crisp(`<g class="el"><g class="tl">${trunk(52, 84, HORIZON + 120)}</g></g><g class="er">${trunk(1424, 96, HORIZON + 150)}</g>`) +
+    crisp(`<g class="er"><g class="fx">${fx.shadow}</g></g>`) +
+    crisp(`<g class="er"><g class="fx">${fx.body}</g></g>`) +
+    crisp(top.body) +
+    crisp(top.specks) +
+    crisp(`<g class="el">${lv.left}</g><g class="er">${lv.right}</g>`) +
     `<g class="bz" style="mix-blend-mode:plus-lighter"><rect x="-4000" y="-4000" width="12000" height="10000" fill="url(#bay)"/></g>` +
     `</g></svg>`
   )

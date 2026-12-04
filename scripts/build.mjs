@@ -82,7 +82,7 @@ export function buildIndex({ motes = [], themes = [], makers = [], profiles = {}
  * Their names are reserved, so no theme entry can take one (see RESERVED in check.mjs).
  */
 export const LOCAL_PLUGINS = [
-  { name: 'backdrop', displayName: 'Backdrops', source: './plugins/backdrop', description: 'Backdrop themes by Basalt Labs: Still Pond, Coastal, Pine Hollow, Dusk Crescent, Fall Fox, Blossom Dawn and Firefly Meadow. /backdrop list' },
+  { name: 'backdrop', displayName: 'Backdrops', source: './plugins/backdrop', description: 'Backdrop themes by BasaltLabs: Still Pond, Coastal, Pine Hollow, Dusk Crescent, Fall Fox, Blossom Dawn and Firefly Meadow. /backdrop list' },
 ];
 
 /** The Claude Code marketplace: Backdrop's own plugins, then one plugin per theme, pinned to its reviewed commit. */
@@ -92,7 +92,7 @@ export function buildMarketplace(index) {
     .map((t) => ({ name: t.id, source: { source: 'url', url: `https://github.com/${t.repo}.git`, sha: t.sha }, description: `${t.name} by ${t.author}` }));
   return {
     name: 'backdrop',
-    owner: { name: 'Basalt Labs' },
+    owner: { name: 'BasaltLabs' },
     description: 'Animated themes for Claude Code, from the Backdrop community.',
     plugins: [...LOCAL_PLUGINS.map((p) => ({ ...p })), ...themes].sort((a, b) => (a.name < b.name ? -1 : 1)),
   };

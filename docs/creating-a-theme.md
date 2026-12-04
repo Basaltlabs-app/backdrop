@@ -24,8 +24,8 @@ It holds a working theme with one sample scene that already passes every check b
 2. Try it in Claude Desktop and render `preview.png`.
 3. Run `claude plugin validate` and Backdrop's own check on it.
 4. Open a pull request here that adds `themes/<your GitHub login>/<theme-id>.json`.
-5. CI checks the pull request and your repo at the pinned commit. A maintainer looks at the rendered preview and
-   merges, or replies with what to change.
+5. CI checks the pull request and your repo at the pinned commit. Maintainers decide what merges, and may reply
+   with what to change.
 6. After merge a bot adds your theme to the marketplace, and people install it with
    `/plugin install <theme-id>@backdrop`.
 
@@ -134,8 +134,8 @@ plugin shows more scenes and techniques.
 ## The rules
 
 Themes run in Claude Code with the permissions of the person who installed them. So a Backdrop theme only draws.
-CI scans every theme against the rules below and fails the pull request on any finding. A person then looks at the
-result. The scan is strict on purpose: it works on names, so it may flag something harmless. If it does, rename
+CI scans every theme against the rules below and fails the pull request on any finding. Maintainers decide what
+merges. The scan is strict on purpose: it works on names, so it may flag something harmless. If it does, rename
 the thing, or say so in the pull request.
 
 **A theme may use these engine calls, and CI fails anything else on `$`:**
@@ -278,7 +278,7 @@ other file belongs to the maintainers.
 
 ## What review means
 
-Review is two things: the rules, checked by CI, and a person looking at the rendered result.
+Review is two things: the rules, checked by CI on every pull request, and the maintainers' decision to merge.
 
 **CI** runs on every pull request. It checks:
 
@@ -292,8 +292,8 @@ Review is two things: the rules, checked by CI, and a person looking at the rend
 The first time you open a pull request here, GitHub holds the checks until a maintainer approves the run. After
 that they start on their own.
 
-**A person** then looks at the rendered preview: that it matches the theme, that chat text reads well over it, and
-that it fits Backdrop. They merge, or reply with what to change. Merging is the maintainers' call.
+**Maintainers** decide what merges. They may look at the rendered preview (that it matches the theme, that chat
+text reads well over it, that it fits Backdrop) and reply with what to change.
 
 Review does not promise that someone reads every line of your code. The rules are what CI enforces. Anyone who wants
 to be sure can read a theme's source before installing it: it is public and pinned to the commit that passed.

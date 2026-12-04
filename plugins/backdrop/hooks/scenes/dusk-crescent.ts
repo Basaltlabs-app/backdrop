@@ -10,7 +10,7 @@
 // placed so a star that dims passes through dimmer star inks into the deep blue. Everything is grey first and gets
 // its inks from the shared dither (see dither.ts).
 
-import { FPS, bayerPattern, cellRules, delayFor, ditherFilter, grey, ink, lift, num, palette, phaseOf, rnd } from './dither'
+import { CRISP_CSS, FPS, bayerPattern, cellRules, crisp, crispFilter, delayFor, ditherFilter, grey, ink, lift, num, palette, phaseOf, rnd } from './dither'
 
 const VW = 1440
 const VH = 900
@@ -386,6 +386,7 @@ function build(): string {
   const st = stars()
   const style =
     `rect,path{shape-rendering:crispEdges}` +
+    CRISP_CSS +
     c.css +
     st.css +
     layoutRules() +
@@ -394,11 +395,11 @@ function build(): string {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VW} ${VH}" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">` +
     `<style>${style}</style>` +
-    `<defs>${ditherFilter(P, 'dither', VW, VH)}${bayerPattern(P, 'bay', 8, C)}${s.defs}${c.defs}</defs>` +
+    `<defs>${ditherFilter(P, 'dither', VW, VH)}${crispFilter()}${bayerPattern(P, 'bay', 8, C)}${s.defs}${c.defs}</defs>` +
     `<g filter="url(#dither)" style="isolation:isolate">` +
     s.body +
-    st.body +
-    moon() +
+    crisp(st.body) +
+    crisp(moon()) +
     c.body +
     `<g class="bz" style="mix-blend-mode:plus-lighter"><rect x="-4000" y="-4000" width="12000" height="10000" fill="url(#bay)"/></g>` +
     `</g></svg>`

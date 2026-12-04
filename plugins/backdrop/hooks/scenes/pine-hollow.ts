@@ -10,7 +10,7 @@
 // and the star inks sit just before the sky's, so its blend stays on those inks. Snow is three tiled layers, one
 // moving rect each, stepping a whole cell at a time. Everything is grey first and gets its inks from the shared dither (see dither.ts).
 
-import { FPS, bayerPattern, cellRules, delayFor, ditherFilter, grey, ink, num, palette, rnd } from './dither'
+import { CRISP_CSS, FPS, bayerPattern, cellRules, crisp, crispFilter, delayFor, ditherFilter, grey, ink, num, palette, rnd } from './dither'
 
 const VW = 1440
 const VH = 900
@@ -674,7 +674,7 @@ function prints(): string {
     const t = i / 8
     const x = Math.round(358 - 66 * t + 2 * Math.sin(t * 5))
     const y = Math.round(224 - 16 * t * t - 1)
-    cells.push({ x: x + (i % 2 ? 1 : 0), y: y + (i % 2 ? 0 : 1), g: lv('snow', 1.25) })
+    cells.push({ x: x + (i % 2 ? 1 : 0), y: y + (i % 2 ? 0 : 1), g: lv('snow', 1) })
   }
   return cellPaths(cells)
 }
@@ -840,6 +840,7 @@ function build(): string {
 
   const style =
     `rect,path,ellipse,use{shape-rendering:crispEdges}` +
+    CRISP_CSS +
     st.css +
     ms.css +
     fall.css +
@@ -852,15 +853,15 @@ function build(): string {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VW} ${VH}" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">` +
     `<style>${style}</style>` +
-    `<defs>${ditherFilter(P, 'dither', VW, VH)}${bayerPattern(P, 'bay', 8, C)}${s.defs}${far.defs}${g.defs}${pineDefs()}${fall.defs}</defs>` +
+    `<defs>${ditherFilter(P, 'dither', VW, VH)}${crispFilter()}${bayerPattern(P, 'bay', 8, C)}${s.defs}${far.defs}${g.defs}${pineDefs()}${fall.defs}</defs>` +
     `<g filter="url(#dither)" style="isolation:isolate">` +
     s.body +
-    st.body +
-    ms.body +
-    far.body +
+    crisp(st.body) +
+    crisp(ms.body) +
+    crisp(far.body) +
     g.body +
-    `<g class="el">${left}</g><g class="er">${right}</g>` +
-    fall.body +
+    crisp(`<g class="el">${left}</g><g class="er">${right}</g>`) +
+    crisp(fall.body) +
     `<g class="bz" style="mix-blend-mode:plus-lighter"><rect x="-4000" y="-4000" width="12000" height="10000" fill="url(#bay)"/></g>` +
     `</g></svg>`
   )

@@ -14,7 +14,7 @@ GitHub login:
 1. Fork this repo and add your file, or use Add file on GitHub, which forks for you.
 2. Open a pull request. Fill in the checklist in its description.
 3. CI checks it. Your first pull request here waits for a maintainer to approve the run, then the checks start.
-4. A person looks at the result: the rendered preview of a theme, the frames of a Mote.
+4. Maintainers decide what merges, and may reply with what to change.
 5. Merged means published. A bot then updates `index.json` and `.claude-plugin/marketplace.json`.
 
 ## Rules for every pull request
@@ -41,7 +41,7 @@ Both need Node 22 or later and nothing else installed. The theme check also need
 ## Themes and safety
 
 Themes run inside Claude Code with the permissions of whoever installs them. A Backdrop theme only draws, and the
-rules for that are in [Creating a theme](docs/creating-a-theme.md#the-rules). CI checks the rules; a person looks
-at the rendered preview. Anyone can read a theme's source at the pinned commit before installing it.
+rules for that are in [Creating a theme](docs/creating-a-theme.md#the-rules). CI scans every pull request against
+them, and maintainers decide what merges. Anyone can read a theme's source at the pinned commit before installing it.
 
 Questions: open an issue.

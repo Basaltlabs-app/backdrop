@@ -10,7 +10,7 @@
 // parts lit from the sun, then cut into layers that move about their own pivots. Every grey is mapped to its ink by
 // the shared dither (see dither.ts), and every motion steps on its 12 fps clock.
 
-import { FPS, bayerPattern, cellRules, delayFor, ditherFilter, grey, ink, lift, num, palette, phaseOf, rnd } from './dither'
+import { CRISP_CSS, FPS, type Lit, settle, band, bayerPattern, cellRules, crisp, crispFilter, delayFor, ditherFilter, grey, ink, lift, num, palette, phaseOf, rnd } from './dither'
 
 const VW = 1440
 const VH = 900
@@ -70,7 +70,7 @@ function sky(): { defs: string; body: string } {
       const x0 = Math.round((x - ww / 2 + (rnd(i * 5 + r) - 0.5) * 60) / C) * C
       d += `M${x0} ${y + r * C}h${ww}v${C}h${-ww}z`
     }
-    clouds += `<path d="${d}" fill="${grey(P, 'sky', Math.min(1, v))}"/>`
+    clouds += `<path d="${d}" fill="${band(P, 'sky', Math.min(1, v))}"/>`
   })
   const body =
     `<rect x="-400" y="-200" width="${VW + 800}" height="${HORIZON + 260}" fill="url(#sk)"/>` +
@@ -81,21 +81,23 @@ function sky(): { defs: string; body: string } {
 }
 
 /** A hawthorn hedge along the horizon, backlit and cool, flecked with its own white blossom. */
-function hedge(): string {
+function hedge(): { body: string; flecks: string } {
   const xs = Array.from({ length: 73 }, (_, i) => (i / 72) * (VW + 200) - 100)
   const top = xs.map(x => {
     const y = HORIZON - 22 + 7 * Math.sin(x / 47 + 2) + 5 * Math.sin(x / 19) + 6 * rnd(Math.round(x))
     return `${Math.round(x / C) * C} ${Math.round(y / C) * C}`
   })
-  let out = `<path d="M${top.join('L')}L${VW + 100} ${HORIZON + 20}L-100 ${HORIZON + 20}Z" fill="${grey(P, 'grass', 0.06)}"/>`
+  const body = `<path d="M${top.join('L')}L${VW + 100} ${HORIZON + 20}L-100 ${HORIZON + 20}Z" fill="${grey(P, 'grass', 0.06)}"/>`
+  // Flecks of blossom, two cells each in one flat ink, so none reads as a stray cell. A layer of their own, so their
+  // edges never blend with the hedge.
   let d = ''
-  for (let i = 0; i < 110; i++) {
+  for (let i = 0; i < 64; i++) {
     const x = Math.round((rnd(i + 700) * VW) / C)
     const y = Math.round((HORIZON - 14 + 14 * rnd(i + 800)) / C)
-    d += `M${x} ${y}h0`
+    d += `M${x} ${y}h1`
   }
-  out += `<path d="${d}" stroke="${grey(P, 'blossom', 0.28)}" transform="scale(${C}) translate(.5 .5)" stroke-width="1" stroke-linecap="square"/>`
-  return out
+  const flecks = `<path d="${d}" stroke="${ink(P, 'blossom', 1)}" transform="scale(${C}) translate(.5 .5)" stroke-width="1" stroke-linecap="square"/>`
+  return { body, flecks }
 }
 
 /** The meadow: dewy and sunlit at the hedge, cool blue towards the viewer, quiet under the chat. */
@@ -133,30 +135,41 @@ function meadow(shadows: string): { defs: string; body: string } {
     const y0 = HORIZON + 10 + (VH - HORIZON) * rnd(i * 3 + 7) ** 1.3
     const x = Math.round((u * VW) / C)
     const y = Math.round(y0 / C)
-    const len = 1 + Math.floor(rnd(i + 900) * 3)
+    const len = 2 + Math.floor(rnd(i + 900) * 2)
     const near = 1 - (y0 - HORIZON) / (VH - HORIZON)
     const base = at(1 - near)
-    const g = grey(P, 'grass', Math.min(1, Math.max(0, base + (rnd(i + 9) < 0.5 ? 0.16 : -0.16) * (side > 0.28 ? 0.6 : 1))))
+    // A whole level lighter or darker than the meadow there, so the tile keeps every cell of the blade.
+    const g = ink(P, 'grass', Math.min(4, Math.max(0, Math.round(base * 4) + (rnd(i + 9) < 0.5 ? 1 : -1))))
     add(g, `M${x} ${y}h1v${len}h-1z`)
   }
   body += `<g transform="scale(${C})">${[...byGrey].map(([g, d]) => `<path d="${d}" fill="${g}"/>`).join('')}</g>`
   return { defs, body }
 }
 
-/** Fallen petals on the grass: under the near trees, and a few round the rabbit. Single cells, as square dots. */
+/**
+ * Fallen petals on the grass: under the near trees, and a few in front of the rabbit. Each is a petal on purpose, two
+ * cells side by side or, nearer the viewer, a slanted pair of pairs, in one flat ink; none touches the rabbit.
+ */
 function fallenPetals(): string {
-  const byGrey = new Map<string, string>()
-  for (let i = 0; i < 110; i++) {
+  const byInk = new Map<string, string>()
+  // The rabbit and its shadow, with two cells to spare.
+  const clear = (x: number, y: number) => x < RX - 4 * C || x > RX + 42 * C || y < RY - 50 * C || y > RY + 6 * C
+  let n = 0
+  for (let i = 0; i < 110 && n < 54; i++) {
     const left = i % 3 === 0
     const right = i % 3 === 1
     const cx = left ? 150 : right ? 1290 : RX + 70
     const sx = left ? 190 : right ? 200 : 140
     const x = Math.round((cx + (rnd(i + 1500) - 0.5) * 2 * sx) / C)
     const y = Math.round((HORIZON + 60 + (VH - HORIZON - 40) * rnd(i + 1600) ** 0.8) / C)
-    const g = grey(P, 'blossom', [1, 0.8, 0.6, 0.4][i % 4] ?? 1)
-    byGrey.set(g, (byGrey.get(g) ?? '') + `M${x} ${y}h0`)
+    if (!clear(x * C, y * C)) continue
+    n++
+    const g = ink(P, 'blossom', i % 3 === 2 ? 4 : 5)
+    const big = y * C > HORIZON + 200 && i % 4 === 0
+    const d = big ? (i % 8 === 0 ? `M${x} ${y}h1m0 1h1` : `M${x + 1} ${y}h1m-2 1h1`) : `M${x} ${y}h1`
+    byInk.set(g, (byInk.get(g) ?? '') + d)
   }
-  const paths = [...byGrey].map(([g, d]) => `<path d="${d}" stroke="${g}"/>`).join('')
+  const paths = [...byInk].map(([g, d]) => `<path d="${d}" stroke="${g}"/>`).join('')
   return `<g transform="scale(${C}) translate(.5 .5)" stroke-width="1" stroke-linecap="square">${paths}</g>`
 }
 
@@ -202,10 +215,10 @@ function massDefs(): string {
   return out
 }
 
-function masses(list: Mass[], seed: number, idp: string): { defs: string; body: string } {
+function masses(list: Mass[], seed: number, idp: string): { defs: string; body: string; specks: string } {
   let defs = ''
   let body = ''
-  // Specks are square dots, a cell each, drawn as zero-length strokes with square caps: a few bytes a speck.
+  // Specks are square dots, drawn as zero-length strokes with square caps: a few bytes a cell.
   const specks = new Map<string, [number, number][]>()
   const put = (g: string, c: [number, number]) => specks.set(g, [...(specks.get(g) ?? []), c])
   list.forEach((m, i) => {
@@ -214,7 +227,7 @@ function masses(list: Mass[], seed: number, idp: string): { defs: string; body: 
     defs += `<path id="${id}" d="${outline(m, seed + i * 7)}"/>`
     if (tone > 0) body += `<use href="#${id}" fill="url(#b${LIT[tone]})"/>`
     body += `<use href="#${id}" transform="translate(${C * 3} ${C * 2})" fill="url(#b${SHADE[tone]})"/>`
-    const count = Math.round((rx * ry) / (tone === 1 ? 170 : 420))
+    const count = Math.round((rx * ry) / (tone === 1 ? 210 : 520))
     const [b0, b1] = BASES[tone] ?? [0.5, 0.2]
     for (let k = 0; k < count; k++) {
       const s = seed + i * 131 + k
@@ -224,18 +237,21 @@ function masses(list: Mass[], seed: number, idp: string): { defs: string; body: 
       const py = cy + Math.sin(a) * ry * r + C * 2
       const t = Math.min(1, Math.max(0, ((px - (cx - rx)) / (2 * rx)) * 0.45 + ((py - (cy - ry)) / (2 * ry)) * 0.55))
       const cell: [number, number] = [Math.round(px / C), Math.round(py / C)]
+      // Every speck is two cells in a flat ink, a flower or a leaf on purpose, never a lone cell the tile breaks.
+      const pair: [number, number] = [cell[0] + (rnd(s + 43) < 0.5 ? 1 : 0), cell[1] + 1]
       // Now and then a fresh leaf among the flowers.
       if (rnd(s + 53) < 0.1) {
-        put(grey(P, 'grass', tone === 1 ? 0.7 - 0.4 * t : 0.4 - 0.25 * t), cell)
+        const g = band(P, 'grass', tone === 1 ? 0.7 - 0.4 * t : 0.4 - 0.25 * t)
+        put(g, cell)
+        put(g, pair)
         continue
       }
       // Petals catch the light more towards the sun, and the gaps between flowers are deep.
       const lit = rnd(s + 29) < 0.55 - 0.35 * t
       const base = b0 + (b1 - b0) * t
-      const v = Math.round(Math.min(1, Math.max(0, base + (lit ? 0.26 : -0.2))) * 10) / 10
-      const g = grey(P, 'blossom', v)
+      const g = band(P, 'blossom', base + (lit ? 0.26 : -0.2))
       put(g, cell)
-      if (rnd(s + 41) < 0.5) put(g, [cell[0] + (rnd(s + 43) < 0.5 ? 1 : 0), cell[1] + 1])
+      put(g, pair)
     }
   })
   // Sorted by row, each speck is a short relative move from the last, in cells.
@@ -252,8 +268,9 @@ function masses(list: Mass[], seed: number, idp: string): { defs: string; body: 
     })
     dots += `<path d="${d.replace(/ -/g, '-')}" stroke="${g}"/>`
   }
-  body += `<g transform="scale(${C}) translate(.5 .5)" stroke-width="1" stroke-linecap="square" fill="none">${dots}</g>`
-  return { defs, body }
+  // The specks are a layer of their own, so their edges never blend with the blossom under them.
+  const specksOut = `<g transform="scale(${C}) translate(.5 .5)" stroke-width="1" stroke-linecap="square" fill="none">${dots}</g>`
+  return { defs, body, specks: specksOut }
 }
 
 // The blossom of the near trees: heavy in the top corners, thin across the top so the dawn sky shows.
@@ -456,10 +473,8 @@ type Cell = { layer: string; g: string; under: string }
 type Grid = { rows: Cell[][]; x0: number; y0: number; x1: number }
 
 const shadeOf = (p: Part, h: Hit) => p.base + p.gain * Math.max(0, h.nx * (LIGHT[0] ?? 0) + h.ny * (LIGHT[1] ?? 0) + h.nz * (LIGHT[2] ?? 0))
-const quant = (mat: Mat, v: number) => {
-  const span = (P.size[mat] ?? 1) - 1
-  return Math.round(Math.min(1, Math.max(0, v)) * span * 2) / (span * 2)
-}
+/** The ink of a cell: a whole level, so its band is flat and the tile cannot break it into odd cells. */
+const level = (mat: Mat, v: number) => Math.round(Math.min(1, Math.max(0, v)) * ((P.size[mat] ?? 1) - 1))
 
 /** The rabbit as a grid of cells at K cells a unit. */
 function rabbitCells(k: number): Grid {
@@ -487,38 +502,49 @@ function rabbitCells(k: number): Grid {
     [0, -1],
   ]
   const body = PARTS[0] as Part
-  const rows: Cell[][] = []
+  const lit: (Lit<Mat> | null)[][] = []
   for (let y = y0; y < 1; y++) {
-    const row: Cell[] = []
+    const row: (Lit<Mat> | null)[] = []
     for (let x = x0; x < x1; x++) {
       const o = at(x, y)
       const p = PARTS[o]
       if (o < 0 || p === undefined) {
-        row.push({ layer: '', g: '', under: '' })
+        row.push(null)
         continue
       }
       const h = p.hit(u(x), u(y)) as Hit
-      // Fur: a little noise and faint strands.
-      let v = shadeOf(p, h) + 0.035 * (rnd(x * 17 + y * 131) - 0.5) + 0.025 * Math.sin(x * 0.8 + y * 2.2)
-      // A part in front shades the cells of the one behind that touch it; open sides get a rim towards the sun.
+      // Fur in flat bands lit from the sun. A part in front shades the cells of the one behind that touch it by a
+      // level; open sides towards the sun catch a rim a level up.
+      let v = shadeOf(p, h)
+      let step = 0
       for (const [dx, dy] of sides) {
         const n = at(x + dx, y + dy)
-        if (n > o) v -= 0.1
-        else if (n < 0 && (dx < 0 || dy < 0)) v += 0.06
-        else if (n < 0) v -= 0.06
+        if (n > o) step = -1
+        else if (n < 0 && (dx < 0 || dy < 0) && step === 0) step = 1
       }
       let mat: Mat = p.mat
+      let keep = false
       const m = marking(p, u(x), u(y), h)
       if (m) {
         mat = m.mat
         v += m.add
+        keep = mat !== p.mat || Math.abs(m.add) >= 0.16
       }
-      const bh = p.layer !== 'body' ? body.hit(u(x), u(y)) : null
-      const under = bh ? grey(P, 'fur', quant('fur', shadeOf(body, bh) - 0.08)) : ''
-      row.push({ layer: p.layer, g: mat === 'bark' ? ink(P, 'bark', 0) : grey(P, mat, quant(mat, v)), under })
+      const top = (P.size[mat] ?? 1) - 1
+      row.push({ o, mat, lv: Math.max(0, Math.min(top, level(mat, v) + (keep ? 0 : step))), keep })
     }
-    rows.push(row)
+    lit.push(row)
   }
+  settle(lit)
+  const rows: Cell[][] = lit.map((row, j) =>
+    row.map((c, i) => {
+      if (c === null) return { layer: '', g: '', under: '' }
+      const p = PARTS[c.o] as Part
+      const bh = p.layer !== 'body' ? body.hit(u(x0 + i), u(y0 + j)) : null
+      const under = bh ? band(P, 'fur', shadeOf(body, bh) - 0.08) : ''
+      return { layer: p.layer, g: c.mat === 'bark' ? ink(P, 'bark', 0) : ink(P, c.mat, c.lv), under }
+    }),
+  )
   return { rows, x0, y0, x1 }
 }
 
@@ -608,17 +634,20 @@ const twitch = (angles: number[], at: number) => (t: number) => rot(angles[t - a
 const DAY2 = 22
 const NIB2 = { at: 20, down: 10, chew: 140, up: 12, bob: 0 }
 const EAR3 = 11
+// The breath lifts the top of the back by one whole cell and lets it down again, so the outline never stands between
+// cells: the body is held at rest, then for a part of each breath at one cell taller (scaled about the ground).
 const BREATH = 2.5
-const BREATH_AMP = 0.025
+const BREATH_IN: [number, number] = [12, 26] // the ticks of each breath the body is drawn a cell taller
 
-const breathAt = (p: number) => 1 + BREATH_AMP * (0.5 - 0.5 * Math.cos(TAU * p))
+const breathOf = (grid: Grid) => 1 + 1 / -Math.min(...grid.rows.flatMap((row, j) => (row.some(c => c.layer === 'body') ? [j + grid.y0] : [])))
+const inhaled = (tick: number) => tick >= BREATH_IN[0] && tick < BREATH_IN[1]
 
 function rabbitCss(): string {
-  let br = ''
-  const nb = 15
-  for (let j = 0; j <= nb; j++) br += `${num((j / nb) * 100, 3)}%{transform:scaleY(${num(breathAt(j / nb), 4)})}`
+  const up = num(breathOf(rabbitCells(K)), 4)
+  const n = BREATH * FPS
   return (
-    `@keyframes br{${br}}.br{animation:br ${BREATH}s steps(${(BREATH * FPS) / nb}) infinite}` +
+    `@keyframes br{0%{transform:scaleY(1)}${num((BREATH_IN[0] / n) * 100, 3)}%{transform:scaleY(${up})}` +
+    `${num((BREATH_IN[1] / n) * 100, 3)}%{transform:scaleY(1)}}.br{animation:br ${BREATH}s step-end infinite}` +
     tickFrames('hd', DAY, t => rot(nibble(t, NIB) + wash(t).head), 2) +
     tickFrames('pw', DAY, t => rot(wash(t).paw), 2) +
     tickFrames('e1', EAR1, twitch(EAR1_ANGLES, EAR1_AT)) +
@@ -655,14 +684,14 @@ function tuft(): string {
   blades.forEach(([x, lean, h], i) => {
     for (let j = 0; j < h; j++) {
       const cx = x + Math.round((lean * j) / h)
-      const g = grey(P, 'grass', Math.min(1, 0.3 + (0.55 * j) / h + 0.1 * rnd(i)))
+      const g = band(P, 'grass', 0.3 + (0.55 * j) / h + 0.1 * rnd(i))
       byGrey.set(g, (byGrey.get(g) ?? '') + `M${cx} ${-j - 1}h1v1h-1z`)
     }
   })
   return [...byGrey].map(([g, d]) => `<path d="${d}" fill="${g}"/>`).join('')
 }
 
-function rabbit(): string {
+function rabbit(): { shadow: string; body: string } {
   const grid = rabbitCells(K)
   const neck = { x: cellOf(NECK.x, K), y: cellOf(NECK.y, K) }
   const ear = { x: cellOf(EAR.x, K), y: cellOf(EAR.y, K) }
@@ -676,16 +705,18 @@ function rabbit(): string {
     about(far.x - neck.x, far.y - neck.y, moving('e2', delayFor(0, EAR2), layerPaths(grid, ['far'], far.x, far.y))) +
     layerPaths(grid, ['head'], neck.x, neck.y) +
     about(ear.x - neck.x, ear.y - neck.y, moving('e1', delayFor(0.3, EAR1), layerPaths(grid, ['ear'], ear.x, ear.y)))
-  const shadow = `<ellipse cx="${num(RX + 16 * K * C, 1)}" cy="${RY + 2}" rx="${num(17 * K * C, 1)}" ry="${3 * C}" fill="${grey(P, 'grass', 0.02)}"/>`
-  return (
-    shadow +
+  const shadow = `<ellipse cx="${num(RX + 16 * K * C, 1)}" cy="${RY + 2}" rx="${num(17 * K * C, 1)}" ry="${3 * C}" fill="${ink(P, 'grass', 1)}"/>`
+  // The shadow is its own layer: drawn with the rabbit, its edge under the fur would blend the two greys.
+  return {
+    shadow,
+    body:
     `<g transform="translate(${RX} ${RY}) scale(${C})">` +
     tuft() +
-    about(bx, 0, `<g class="br" style="animation-delay:${breath}" transform="scale(1 ${num(breathAt(phaseOf(breath, BREATH)), 4)})">${layerPaths(grid, ['body'], bx, 0)}</g>`) +
+    about(bx, 0, `<g class="br" style="animation-delay:${breath}" transform="scale(1 ${inhaled(Math.round(phaseOf(breath, BREATH) * BREATH * FPS)) ? num(breathOf(grid), 4) : 1})">${layerPaths(grid, ['body'], bx, 0)}</g>`) +
     about(neck.x, neck.y, moving('hd', day, head)) +
     about(sh.x, sh.y, moving('pw', day, layerPaths(grid, ['paw'], sh.x, sh.y))) +
-    `</g>`
-  )
+    `</g>`,
+  }
 }
 
 /** The small rabbit, mirrored to face the sun on its right, so the sun lights its other side. */
@@ -696,7 +727,7 @@ function smallRabbit(): string {
   const head =
     layerPaths(grid, ['far', 'head'], neck.x, neck.y) +
     about(ear.x - neck.x, ear.y - neck.y, moving('e3', delayFor(0.1, EAR3), layerPaths(grid, ['ear'], ear.x, ear.y)))
-  const shadow = `<ellipse cx="${num(SX - 16 * K2 * C, 1)}" cy="${SY + 1}" rx="${num(17 * K2 * C, 1)}" ry="${C * 1.5}" fill="${grey(P, 'grass', 0.1)}"/>`
+  const shadow = `<ellipse cx="${num(SX - 16 * K2 * C, 1)}" cy="${SY + 1}" rx="${num(17 * K2 * C, 1)}" ry="${C * 1.5}" fill="${ink(P, 'grass', 1)}"/>`
   return (
     shadow +
     `<g transform="translate(${SX} ${SY}) scale(${-C} ${C})">` +
@@ -848,8 +879,11 @@ function build(): string {
   const topL = masses(CANOPY.filter(c => c[0] < VW / 2), 1000, 'm')
   const topR = masses(CANOPY.filter(c => c[0] >= VW / 2), 3000, 'n')
   const pt = petals()
+  const rb = rabbit()
+  const hg = hedge()
   const style =
     `rect,path,ellipse,circle,use{shape-rendering:crispEdges}` +
+    CRISP_CSS +
     rabbitCss() +
     petalsCss() +
     layoutRules() +
@@ -858,19 +892,26 @@ function build(): string {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VW} ${VH}" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">` +
     `<style>${style}</style>` +
-    `<defs>${ditherFilter(P, 'dither', VW, VH)}${bayerPattern(P, 'bay', 4, C)}${s.defs}${m.defs}${massDefs()}${far.defs}${topL.defs}${topR.defs}</defs>` +
+    `<defs>${ditherFilter(P, 'dither', VW, VH)}${crispFilter('cr')}${bayerPattern(P, 'bay', 4, C)}${s.defs}${m.defs}${massDefs()}${far.defs}${topL.defs}${topR.defs}</defs>` +
     `<g filter="url(#dither)" style="isolation:isolate">` +
     s.body +
-    hedge() +
+    crisp(hg.body) +
+    crisp(hg.flecks) +
     m.body +
-    o.trunks +
-    far.body +
-    smallRabbit() +
-    fallenPetals() +
-    `<g class="el"><g class="tl">${trunk(52, 84, HORIZON + 130, [[110, 330, 196, 226], [100, 220, 200, 70]])}</g></g>` +
-    `<g class="er">${trunk(1424, 96, HORIZON + 160, [[1436, 320, 1250, 150], [1440, 210, 1330, 40]])}<g class="rb">${rabbit()}</g></g>` +
-    `<g class="el">${topL.body}</g><g class="er">${topR.body}</g>` +
-    `<g class="el">${pt.left}</g><g class="er">${pt.right}</g>` +
+    crisp(o.trunks) +
+    crisp(far.body) +
+    crisp(far.specks) +
+    crisp(smallRabbit()) +
+    crisp(fallenPetals()) +
+    crisp(
+      `<g class="el"><g class="tl">${trunk(52, 84, HORIZON + 130, [[110, 330, 196, 226], [100, 220, 200, 70]])}</g></g>` +
+        `<g class="er">${trunk(1424, 96, HORIZON + 160, [[1436, 320, 1250, 150], [1440, 210, 1330, 40]])}</g>`,
+    ) +
+    crisp(`<g class="er"><g class="rb">${rb.shadow}</g></g>`) +
+    crisp(`<g class="er"><g class="rb">${rb.body}</g></g>`) +
+    crisp(`<g class="el">${topL.body}</g><g class="er">${topR.body}</g>`) +
+    crisp(`<g class="el">${topL.specks}</g><g class="er">${topR.specks}</g>`) +
+    crisp(`<g class="el">${pt.left}</g><g class="er">${pt.right}</g>`) +
     `<g class="bz" style="mix-blend-mode:plus-lighter"><rect x="-4000" y="-4000" width="12000" height="10000" fill="url(#bay)"/></g>` +
     `</g></svg>`
   )

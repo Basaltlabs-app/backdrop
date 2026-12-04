@@ -10,7 +10,7 @@
 // small cross of cells switched on and off, never faded. Every grey is mapped to its ink by the shared dither (see
 // dither.ts), and every motion steps on its 12 fps clock.
 
-import { FPS, bayerPattern, cellRules, delayFor, ditherFilter, grey, ink, lift, num, palette, rnd } from './dither'
+import { CRISP_CSS, FPS, type Lit, band, bayerPattern, cellRules, crisp, crispFilter, delayFor, ditherFilter, grey, ink, lift, num, palette, rnd, settle } from './dither'
 
 const VW = 1440
 const VH = 900
@@ -84,7 +84,7 @@ const isOn = (on: [number, number][], t: number) => on.some(([a, b]) => t >= a &
 // ---------------------------------------------------------------------------------------------------------------
 // Sky, trees and meadow
 
-function sky(): { defs: string; body: string } {
+function sky(): { defs: string; body: string; stars: string } {
   let stops = ''
   for (let s = 0; s <= 16; s++) {
     const y = s / 16
@@ -114,7 +114,7 @@ function sky(): { defs: string; body: string } {
     const g = ink(P, 'sky', rnd(i * 5 + 403) > 0.75 ? 4 : 3)
     stars.set(g, [...(stars.get(g) ?? []), [x, y]])
   }
-  return { defs, body: body + dots(stars) }
+  return { defs, body, stars: dots(stars) }
 }
 
 /** A tree line on the horizon: round crowns, taller at the edges, low where the light goes down. */
@@ -142,7 +142,7 @@ function treeLine(seed: number, v: number, tall: number): string {
     top += C * Math.round(rnd(seed + px) * 1.4 - 0.2)
     d += `V${Math.round(top / C) * C}h${step}`
   }
-  return `<path d="${d}V${HZ + 16}z" fill="${grey(P, 'land', v)}"/>`
+  return `<path d="${d}V${HZ + 16}z" fill="${band(P, 'land', v)}"/>`
 }
 
 function meadow(): { defs: string; body: string } {
@@ -168,10 +168,11 @@ function meadow(): { defs: string; body: string } {
     const yn = rnd(i * 3 + 13) ** 1.4
     const y = HZ + 10 + (VH - HZ - 10) * yn
     const v = Math.max(0, Math.min(1, at(yn) + (rnd(i + 707) > 0.5 ? 0.17 : -0.17)))
-    const g = grey(P, 'land', Math.round(v * 12) / 12)
+    // Two cells in one flat ink, so the tile never breaks a tuft into odd cells.
+    const g = band(P, 'land', v)
     const cx = Math.round((u * VW) / C)
     const cy = Math.round(y / C)
-    const add: [number, number][] = rnd(i + 808) > 0.5 ? [[cx, cy], [cx + 1, cy]] : [[cx, cy]]
+    const add: [number, number][] = [[cx, cy], [cx + 1, cy]]
     tufts.set(g, [...(tufts.get(g) ?? []), ...add])
   }
   body += dots(tufts)
@@ -198,7 +199,7 @@ function meadow(): { defs: string; body: string } {
       clumps += `M${Math.round(cx + (k - 2) * 5)} ${Math.round(cy)}l${Math.round((k - 2) * 2)} ${Math.round(-h)}`
     }
   }
-  body += `<path d="${clumps}" fill="none" stroke-width="${C}" stroke="${grey(P, 'land', 0.05)}"/>`
+  body += `<path d="${clumps}" fill="none" stroke-width="${C}" stroke="${ink(P, 'land', 0)}"/>`
   return { defs: defs + `<linearGradient id="rs" gradientUnits="userSpaceOnUse" x1="0" y1="676" x2="0" y2="${VH}">${rs}</linearGradient>`, body }
 }
 
@@ -226,7 +227,7 @@ function grass(): { left: string; right: string; mid: string; deer: string; css:
     const y = VH + 8 - 46 * rnd(i * 5 + 23) ** 2
     const h = 14 + 34 * rnd(i * 5 + 24) + 190 * edge ** 1.7 * rnd(i * 5 + 25) ** 0.7
     const lean = (rnd(i * 5 + 26) - 0.5 + 0.25 * side) * 0.32 * h
-    const g = grey(P, 'land', y < VH - 20 ? 0.1 : 0.02)
+    const g = ink(P, 'land', y < VH - 20 ? 1 : 0)
     const set = edge < 0.45 ? mid : side < 0 ? left : right
     set.strokes.set(g, (set.strokes.get(g) ?? '') + blade(x, y, h, lean))
     // A seed head on some of the tall ones: a thicker stroke down from the tip.
@@ -234,7 +235,7 @@ function grass(): { left: string; right: string; mid: string; deer: string; css:
   }
   const pack = (s: Blades) =>
     `<g fill="none" stroke-width="${C}">${grouped(s.strokes, 'stroke')}</g>` +
-    (s.heads ? `<path d="${s.heads}" fill="none" stroke-width="7" stroke="${grey(P, 'land', 0.02)}"/>` : '')
+    (s.heads ? `<path d="${s.heads}" fill="none" stroke-width="7" stroke="${ink(P, 'land', 0)}"/>` : '')
   // Grass round the deer's hooves, so it stands in the meadow, not on it.
   let tuft = ''
   for (let i = 0; i < 46; i++) {
@@ -243,7 +244,7 @@ function grass(): { left: string; right: string; mid: string; deer: string; css:
     const h = 16 + 30 * rnd(i * 3 + 503)
     tuft += blade(x, y, h, (rnd(i * 3 + 504) - 0.5) * 0.5 * h)
   }
-  const deer = `<path d="${tuft}" fill="none" stroke-width="${C}" stroke="${grey(P, 'land', 0.16)}"/>`
+  const deer = `<path d="${tuft}" fill="none" stroke-width="${C}" stroke="${band(P, 'land', 0.16)}"/>`
   let kf = ''
   for (let j = 0; j <= 12; j++) kf += `${num((j / 12) * 100, 3)}%{transform:skewX(${num(SWAY_DEG * Math.sin(TAU * (j / 12)), 3)}deg)}`
   let css = `@keyframes gs{${kf}}`
@@ -514,27 +515,49 @@ function deerLayer(parts: DPart[], layer: string): string {
   }
   const at = (x: number, y: number) => (x < X0 || x >= X1 || y < Y0 || y >= 0 ? -1 : (owner[(y - Y0) * w + x - X0] ?? -1))
   const span = (P.size.deer ?? 1) - 1
-  const cellGrey = (x: number, y: number): string => {
-    const o = at(x, y)
-    const p = parts[o]
-    if (p === undefined || p.layer !== layer) return ''
-    if (p.dark?.(x + 0.5, y + 0.5)) return ink(P, 'deer', 0)
-    const h = p.hit(x + 0.5, y + 0.5) as Hit
-    const lam = Math.max(0, h.nx * (LIGHT[0] ?? 0) + h.ny * (LIGHT[1] ?? 0) + h.nz * (LIGHT[2] ?? 0))
-    if (p.cream?.(x + 0.5, y + 0.5, h)) return grey(P, 'cream', 0.3 + 0.5 * lam)
-    // Each mass lit across its form.
-    let v = 0.05 + 0.36 * lam ** 1.2
-    // The rim faces the light and is brightest high up, against the sky; it fades down the legs.
-    const high = 0.4 + 0.6 * Math.min(1, -y / 50)
-    for (const [dx, dy] of SIDES) {
-      const n = at(x + dx, y + dy)
-      if (n > o && parts[n]?.seam) v -= 0.09
-      else if (n < 0 && dx < 0) v += 0.26 * high
-      else if (n < 0 && dy < 0) v += 0.08 * high
-      else if (n < 0) v -= 0.05
+  type DMat = 'deer' | 'cream' | 'dark'
+  // Each cell a whole level of its ink, so the tile cannot break the coat into odd cells; then lone cells settle.
+  const lit: (Lit<DMat> | null)[][] = []
+  for (let y = Y0; y < 0; y++) {
+    const row: (Lit<DMat> | null)[] = []
+    for (let x = X0; x < X1; x++) {
+      const o = at(x, y)
+      const p = parts[o]
+      if (p === undefined || p.layer !== layer) {
+        row.push(null)
+        continue
+      }
+      if (p.dark?.(x + 0.5, y + 0.5)) {
+        row.push({ o, mat: 'dark', lv: 0, keep: true })
+        continue
+      }
+      const h = p.hit(x + 0.5, y + 0.5) as Hit
+      const lam = Math.max(0, h.nx * (LIGHT[0] ?? 0) + h.ny * (LIGHT[1] ?? 0) + h.nz * (LIGHT[2] ?? 0))
+      if (p.cream?.(x + 0.5, y + 0.5, h)) {
+        row.push({ o, mat: 'cream', lv: Math.round(Math.min(1, 0.3 + 0.5 * lam) * ((P.size.cream ?? 1) - 1)), keep: false })
+        continue
+      }
+      // Each mass lit across its form.
+      let v = 0.05 + 0.36 * lam ** 1.2
+      // The rim faces the light and is brightest high up, against the sky; it fades down the legs.
+      const high = 0.4 + 0.6 * Math.min(1, -y / 50)
+      for (const [dx, dy] of SIDES) {
+        const n = at(x + dx, y + dy)
+        if (n > o && parts[n]?.seam) v -= 0.09
+        else if (n < 0 && dx < 0) v += 0.26 * high
+        else if (n < 0 && dy < 0) v += 0.08 * high
+        else if (n < 0) v -= 0.05
+      }
+      if (p.far) v -= 0.12
+      row.push({ o, mat: 'deer', lv: Math.round(Math.min(1, Math.max(0, v)) * span), keep: false })
     }
-    if (p.far) v -= 0.12
-    return grey(P, 'deer', Math.round(Math.min(1, Math.max(0, v)) * span * 3) / (span * 3))
+    lit.push(row)
+  }
+  settle(lit)
+  const cellGrey = (x: number, y: number): string => {
+    const c = lit[y - Y0]?.[x - X0]
+    if (c == null) return ''
+    return c.mat === 'dark' ? ink(P, 'deer', 0) : ink(P, c.mat, c.lv)
   }
   // Runs of one grey along a row, each a one-cell stroke reached by a short relative move from the end of the last.
   const runs = new Map<string, { d: string; x: number; y: number }>()
@@ -573,13 +596,12 @@ const DEER_WINDOWS: Record<string, Win> = {
 // At T0 the deer has its head up.
 const DEER_DELAY = delayFor((170 - T0 * FPS) / DN, DEER)
 
-function deer(): { body: string; css: string } {
+function deer(): { shadow: string; body: string; css: string } {
   const t = tickAt(DEER_DELAY, DN)
   const layer = (name: string, parts: DPart[]) =>
     `<g class="${name}" opacity="${isOn(DEER_WINDOWS[name] ?? [], t) ? 1 : 0}">${deerLayer(parts, name)}</g>`
-  const shadow = `<ellipse cx="${DEER_X + 28 * C}" cy="${DEER_Y + 2}" rx="${26 * C}" ry="${3 * C}" fill="${grey(P, 'land', 0)}"/>`
+  const shadow = `<ellipse cx="${DEER_X + 28 * C}" cy="${DEER_Y + 2}" rx="${26 * C}" ry="${3 * C}" fill="${ink(P, 'land', 0)}"/>`
   const body =
-    shadow +
     `<g transform="translate(${DEER_X} ${DEER_Y}) scale(${C}) translate(0 .5)" fill="none" stroke-width="1">` +
     deerLayer(BODY, 'b') +
     layer('t0', [...BODY, TAIL_DOWN]) +
@@ -592,7 +614,7 @@ function deer(): { body: string; css: string } {
     `</g>`
   let css = ''
   for (const [name, on] of Object.entries(DEER_WINDOWS)) css += blink(`d${name}`, DN, on) + `.${name}{animation:d${name} ${DEER}s step-end ${DEER_DELAY} infinite}`
-  return { body, css }
+  return { shadow, body, css }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -641,6 +663,7 @@ function build(): string {
   const d = deer()
   const style =
     `rect,path,ellipse,use{shape-rendering:crispEdges}` +
+    CRISP_CSS +
     g.css +
     f.css +
     d.css +
@@ -650,17 +673,20 @@ function build(): string {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VW} ${VH}" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">` +
     `<style>${style}</style>` +
-    `<defs>${ditherFilter(P, 'dither', VW, VH)}${bayerPattern(P, 'bay', 4, C)}${s.defs}${m.defs}${f.defs}</defs>` +
+    `<defs>${ditherFilter(P, 'dither', VW, VH)}${crispFilter()}${bayerPattern(P, 'bay', 4, C)}${s.defs}${m.defs}${f.defs}</defs>` +
     `<g filter="url(#dither)" style="isolation:isolate">` +
     s.body +
-    treeLine(3000, 0.4, 1.15) +
-    treeLine(5000, 0.1, 0.7) +
+    crisp(s.stars) +
+    crisp(treeLine(3000, 0.4, 1.15)) +
+    crisp(treeLine(5000, 0.1, 0.7)) +
     m.body +
-    f.back +
-    `<g class="er"><g class="dx">${d.body}${g.deer}</g></g>` +
-    f.front +
-    g.mid +
-    `<g class="el">${g.left}</g><g class="er">${g.right}</g>` +
+    crisp(f.back) +
+    crisp(`<g class="er"><g class="dx">${d.shadow}</g></g>`) +
+    crisp(`<g class="er"><g class="dx">${d.body}</g></g>`) +
+    crisp(`<g class="er"><g class="dx">${g.deer}</g></g>`) +
+    crisp(f.front) +
+    crisp(g.mid) +
+    crisp(`<g class="el">${g.left}</g><g class="er">${g.right}</g>`) +
     `<g class="bz" style="mix-blend-mode:plus-lighter"><rect x="-4000" y="-4000" width="12000" height="10000" fill="url(#bay)"/></g>` +
     `</g></svg>`
   )
