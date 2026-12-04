@@ -4,14 +4,14 @@
 //   node tools/render-previews.mjs --sheet    also writes out/previews/<id>-sheet.png: frames across time, to pick poses
 //
 // Writes:
-//   plugins/backdrop/previews/<id>.png   each theme alone, 1440x900, at its pose (see POSE)
-//   plugins/backdrop/preview.png         the set: whole scenes at half size in a grid, 16:10, at most 1 MB (the
+//   plugins/backdrops/previews/<id>.png  each theme alone, 1440x900, at its pose (see POSE)
+//   plugins/backdrops/preview.png        the set: whole scenes at half size in a grid, 16:10, at most 1 MB (the
 //                                        registry's rule for a theme's preview.png); its size follows the grid
 //   docs/social-preview.png              GitHub social preview, 1280x640, at most 1 MB; uploaded by hand in the repo
 //                                        settings (Settings, General, Social preview)
 // It exits 1 if a composite breaks those limits.
 //
-// The themes are read from plugins/backdrop/hooks/register.tsx (its THEMES list and the scene imports above it), so a
+// The themes are read from plugins/backdrops/hooks/register.tsx (its THEMES list and the scene imports above it), so a
 // theme added there shows up on the next run with no edit here. Scenes are drawn at their own size, 1440x900; the set
 // halves them pixel for pixel, so each 4 px dither cell stays a whole 2 px cell.
 //
@@ -29,7 +29,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { crc32 } from 'node:zlib'
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-export const PLUGIN = join(ROOT, 'plugins', 'backdrop')
+export const PLUGIN = join(ROOT, 'plugins', 'backdrops')
 const REGISTER = join(PLUGIN, 'hooks', 'register.tsx')
 export const W = 1440
 export const H = 900
@@ -349,7 +349,7 @@ function setPage(themes, renders) {
   const brand = `<div class="brand">
   <canvas data-logo data-rows="16" data-pitch="${onTop ? 6 : 4}"></canvas>
   <div class="line">Animated themes for Claude Desktop.</div>
-  <div class="install mono">/plugin install backdrop@backdrop</div></div>`
+  <div class="install mono">/plugin install backdrops@backdrop</div></div>`
   return page(w, h, `
 .wrap{width:100%;height:100%;display:flex;align-items:center;justify-content:center;gap:${onTop ? 64 : 2 * GAP}px;flex-direction:${onTop ? 'column' : 'row'}}
 .grid{width:${gridW}px;display:flex;flex-direction:column;gap:${ROWGAP}px;flex:none}

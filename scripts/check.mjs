@@ -74,8 +74,11 @@ function parseObject(text) {
 }
 
 const THEME_KEYS = ['repo', 'sha', 'name', 'command'];
-/** Theme ids that name Backdrop's own plugins in this repo (LOCAL_PLUGINS in build.mjs). */
-export const RESERVED = ['backdrop'];
+/**
+ * Theme ids that name Backdrop's own plugins in this repo (LOCAL_PLUGINS in build.mjs), now or before a rename
+ * (RENAMES in build.mjs). `backdrop` is also the marketplace's own name.
+ */
+export const RESERVED = ['backdrop', 'backdrops'];
 
 /**
  * True for plugin names Claude Code keeps for Anthropic's own plugins: `claude plugin validate` refuses them, and a

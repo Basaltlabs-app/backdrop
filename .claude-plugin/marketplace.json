@@ -6,9 +6,9 @@
   "description": "Animated themes for Claude Code, from the Backdrop community.",
   "plugins": [
     {
-      "name": "backdrop",
+      "name": "backdrops",
       "displayName": "Backdrops",
-      "source": "./plugins/backdrop",
+      "source": "./plugins/backdrops",
       "description": "Backdrop themes by BasaltLabs: Still Pond, Coastal, Pine Hollow, Dusk Crescent, Fall Fox, Blossom Dawn and Firefly Meadow. /backdrop list"
     },
     {
@@ -20,5 +20,8 @@
       },
       "description": "Deep Signal by Basaltlabs-app"
     }
-  ]
+  ],
+  "renames": {
+    "backdrop": "backdrops"
+  }
 }

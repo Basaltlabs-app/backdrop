@@ -15,7 +15,7 @@ import { SPRING, SPRING_GLASS } from './scenes/spring'
 import { STILL_POND } from './scenes/still-pond'
 import { SUMMER, SUMMER_GLASS } from './scenes/summer'
 
-const PLUGIN = 'backdrop'
+const PLUGIN = 'backdrops'
 const PROJECT_PREFIX = 'project:'
 const SESSION_PREFIX = 'session:'
 // How many sessions' own choices the store keeps; past it, the one written longest ago goes.
