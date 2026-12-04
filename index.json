@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-02T14:50:42Z",
+  "updated": "2026-12-04T18:58:31Z",
   "makers": [
     {
       "handle": "Basaltlabs-app",
@@ -11,6 +11,16 @@
   ],
   "motes": [],
   "themes": [
+    {
+      "id": "flow-test",
+      "name": "Flow Test",
+      "author": "Basaltlabs-app",
+      "repo": "Basaltlabs-app/backdrop-flow-test",
+      "sha": "45d86d52dfd98a82fbb512ed249de320a9c4ef9e",
+      "command": "/flow-test",
+      "preview": "https://raw.githubusercontent.com/Basaltlabs-app/backdrop-flow-test/45d86d52dfd98a82fbb512ed249de320a9c4ef9e/preview.png",
+      "added": "2026-12-04"
+    },
     {
       "id": "deep-signal",
       "name": "Deep Signal",

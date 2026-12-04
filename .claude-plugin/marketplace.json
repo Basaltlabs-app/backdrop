@@ -19,6 +19,15 @@
         "sha": "9cbed5290dd067e1abf169955cd9252caa1fb904"
       },
       "description": "Deep Signal by Basaltlabs-app"
+    },
+    {
+      "name": "flow-test",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/Basaltlabs-app/backdrop-flow-test.git",
+        "sha": "45d86d52dfd98a82fbb512ed249de320a9c4ef9e"
+      },
+      "description": "Flow Test by Basaltlabs-app"
     }
   ]
 }
