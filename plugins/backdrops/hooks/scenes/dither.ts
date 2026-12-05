@@ -116,7 +116,7 @@ export function settle<M>(lit: (Lit<M> | null)[][]): void {
     [0, 1],
     [0, -1],
   ]
-  for (let pass = 0; pass < 2; pass++) {
+  for (let sweep = 0; sweep < 2; sweep++) {
     const next = lit.map(row => row.map(c => c?.lv ?? 0))
     lit.forEach((row, y) =>
       row.forEach((c, x) => {

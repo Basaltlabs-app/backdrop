@@ -154,8 +154,8 @@ function raster(parts: Part[]): Cell[] {
     }
   }
   const cells: Cell[] = []
-  for (const [key, { pt, lit }] of hit) {
-    const [x, y] = key.split(',').map(Number) as [number, number]
+  for (const [spot, { pt, lit }] of hit) {
+    const [x, y] = spot.split(',').map(Number) as [number, number]
     const mat = pt.mat ?? 'fox'
     if (mat === 'dark') {
       cells.push({ x, y, g: ink(P, 'dark', 0) })
@@ -517,9 +517,9 @@ function pineRows(h: number, w: number, seed: number): [number, number][] {
     const t = (r + 1) / h
     const s = t ** 0.8 * tiers + off
     const frac = s - Math.floor(s)
-    const env = w * (0.05 + 0.95 * t) * (0.9 + 0.2 * rnd(seed * 31 + Math.floor(s) * 7 + k))
+    const hump = w * (0.05 + 0.95 * t) * (0.9 + 0.2 * rnd(seed * 31 + Math.floor(s) * 7 + k))
     const lump = Math.sin(r * 0.7 + seed * 3 + k) * 0.9 + (rnd(seed * 97 + r * 13 + k) - 0.5) * 1.6
-    return Math.max(0, Math.round(env * (0.34 + 0.66 * frac ** 0.6) + lump * Math.min(1, t * 5)))
+    return Math.max(0, Math.round(hump * (0.34 + 0.66 * frac ** 0.6) + lump * Math.min(1, t * 5)))
   }
   const rows: [number, number][] = []
   for (let r = 0; r < h; r++) rows.push([side(r, 0, 0), side(r, 0.27, 5)])

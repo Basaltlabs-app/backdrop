@@ -72,15 +72,16 @@ To remember your choice, it uses its own plugin store on your machine:
 
 ## Hooks
 
-Its hooks module, `hooks/register.tsx`, answers three events:
+Its hooks module, `hooks/register.tsx`, answers three events and nothing else:
 
-- `session.start`: registers the `/backdrop` command and, if this project or session has a saved theme, sets that
-  backdrop.
-- `command.run` for `backdrop`: handles `/backdrop <name>`, `list` and `off`, sets or clears the backdrop and saves
-  the choice.
-- `ui.render` for the `Backdrop` component: when Claude Desktop asks this plugin for its backdrop, returns the
+- `session.start`: when a session starts, registers the `/backdrop` command and, if this project or session has a
+  saved theme, sets that backdrop. It then hands the start on unchanged: it never alters or stops a session.
+- `command.run`, for the `backdrop` command only: handles `/backdrop <name>`, `list` and `off`, sets or clears the
+  backdrop and saves the choice. It never sees, runs or changes any other command.
+- `ui.render`, for the `Backdrop` component only: when Claude Desktop asks this plugin for its backdrop, returns the
   scene's SVG. The request comes from Claude Desktop itself, not from another plugin, and the hook draws only when
-  the request names this plugin (`backdrops`); any other request is passed on untouched.
+  the request names this plugin (`backdrops`); any other request is passed on untouched. It never sees or changes
+  any other part of the window.
 
 ## Calls it makes
 
@@ -88,10 +89,9 @@ Its hooks module, `hooks/register.tsx`, answers three events:
 | --- | --- |
 | `$.command.register` | Adds the `/backdrop` command. |
 | `$.theme.set`, `$.theme.clear` | Set or clear this session's backdrop: the scene's name and its frosted-glass settings. |
-| `$.ui.backdrop` | The same as `$.theme.set` and `$.theme.clear`, on older Claude Code versions. Tried only when `$.theme` is missing or does not take the backdrop. |
 | `$.ui.resolve` | Gets the `Svg` element Claude Desktop draws the scene with. |
 | `$.session.root` | The session's project folder, used only to make the project's fingerprint. |
-| `$.session.id` | The session's id, the key for a session-only choice. |
+| `$.session.id` | The session's id, which a session-only choice is kept under. |
 | `$.store.get`, `set`, `delete`, `keys` | The plugin's own local store, described above. |
 | `$.ui.log` | Writes to Claude Code's debug log if the command can't be registered or a theme can't be set at start. |
 

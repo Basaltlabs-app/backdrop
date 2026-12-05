@@ -107,8 +107,8 @@ const LAYERS: Layer[] = [
 
 /** The height of a cloud's top over its base at u (0 to 1 along it): the highest of its round puffs. */
 function puffTop(c: Cloud, u: number): number {
-  const env = Math.sin(Math.PI * u) ** 0.6
-  let top = c.h * 0.16 * env
+  const hump = Math.sin(Math.PI * u) ** 0.6
+  let top = c.h * 0.16 * hump
   for (let k = 0; k < c.puffs; k++) {
     const at = (k + 0.5 + 0.5 * (rnd(c.seed + k * 5) - 0.5)) / c.puffs
     const wd = (0.75 + 0.5 * rnd(c.seed + k * 5 + 1)) / c.puffs
@@ -169,14 +169,14 @@ function cloud(c: Cloud, n: number): { defs: string; body: string } {
   const rimTops: number[] = []
   for (let i = 0; i < cols; i++) {
     const u = (i + 0.5) / cols
-    const env = Math.sin(Math.PI * u) ** 0.6
+    const hump = Math.sin(Math.PI * u) ** 0.6
     const ht = puffTop(c, u)
     // A flat base with a little give, as clouds have where the air they sit on levels them.
-    const b = base + c.h * 0.06 * env * fbm(u * 3, c.seed + 50)
+    const b = base + c.h * 0.06 * hump * fbm(u * 3, c.seed + 50)
     tops.push(b - ht)
     bottoms.push(b)
-    bellyTops.push(b - Math.min(ht, c.h * env * (0.2 + 0.1 * fbm(u * 7, c.seed + 90))))
-    rimTops.push(fbm(u * 9, c.seed + 130) > -0.2 && env > 0.4 ? b - C : b)
+    bellyTops.push(b - Math.min(ht, c.h * hump * (0.2 + 0.1 * fbm(u * 7, c.seed + 90))))
+    rimTops.push(fbm(u * 9, c.seed + 130) > -0.2 && hump > 0.4 ? b - C : b)
   }
   const id = `cg${n}`
   let stops = ''
@@ -314,9 +314,9 @@ function stars(): { css: string; body: string } {
     // Fewer stars lower down, and none in the moon's light.
     if (rnd(i * 3 + 3) > (1 - fy) ** 1.6) continue
     if (moons.some(([mx, my, room]) => Math.hypot(x - mx, y - my) < room)) continue
-    const key = `${x >> 1},${y >> 1}`
-    if (taken.has(key)) continue
-    taken.add(key)
+    const spot = `${x >> 1},${y >> 1}`
+    if (taken.has(spot)) continue
+    taken.add(spot)
     const r = rnd(i * 5 + 17)
     const tier = r < 0.06 ? 1 : r < 0.3 ? 2 : 3
     const g = rnd(i * 7 + 29) < 0.36 ? Math.floor(rnd(i * 11 + 31) * GROUPS.length) : -1
