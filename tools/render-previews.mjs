@@ -403,7 +403,7 @@ function socialPage(themes, renders) {
   <div class="text">
     <canvas data-logo data-rows="16" data-pitch="4"></canvas>
     <div class="line">Animated themes for Claude Desktop.</div>
-    <div class="install mono">/plugin marketplace add<br>Basaltlabs-app/backdrop</div>
+    <div class="install mono">/plugin marketplace add<br>getmote/backdrop</div>
   </div>
   <div class="side"><div class="grid">${grid}</div></div>
 </div>`, themes.map((t) => dataUrl(renders[t.id])))

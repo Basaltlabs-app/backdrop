@@ -68,7 +68,7 @@ plugins, apart from the GitHub push-access check and the domain proof for organi
      listing, and the portal refuses a second organization's submission of the same one." On Pro, Max or Ultra it is
      the director's own account; on Team or Enterprise an Owner submits. Pick the one that should own Backdrops for
      good.
-   - Which GitHub account is connected on claude.ai. It needs push (write) access to `Basaltlabs-app/backdrop`; admin
+   - Which GitHub account is connected on claude.ai. It needs push (write) access to `getmote/backdrop`; admin
      access too if we want the push webhook for updates.
    - Whether to keep the plugin `name` as `backdrop`. It is permanent once listed. See the gap list on the name.
    - Where the privacy, support and docs pages live: backdrop.dev (needs the first deploy, a paid step) or files in
@@ -80,7 +80,7 @@ plugins, apart from the GitHub push-access check and the domain proof for organi
    applies none of the directory's rules for hooks modules: "The developer portal's own validation applies those
    rules."
 5. **Portal, Source step**: claude.ai/directory/manage, Submit new, Plugin bundle. Repository
-   `Basaltlabs-app/backdrop`, plugin path `plugins/backdrops`, branch `main` (or a release tag). Validate. Fix anything
+   `getmote/backdrop`, plugin path `plugins/backdrops`, branch `main` (or a release tag). Validate. Fix anything
    marked Blocking, push, Re-validate. Note: opening a draft counts toward the limit of 10 submissions a day, and a
    draft may stake the listing for that organization, so only open the portal after step 1.
 6. **Listing details, Data handling, Compliance**: answers drafted in `portal-answers.md`. The four acknowledgements
@@ -98,7 +98,7 @@ plugins, apart from the GitHub push-access check and the domain proof for organi
 | --- | --- | --- | --- |
 | Folder has `.claude-plugin/plugin.json` | Checklist, layout | Met | |
 | One plugin per submission; marketplace lists two (backdrop, deep-signal) | Checklist, layout | Met | Submit `plugins/backdrop` as its own path. Deep Signal lives in another repo anyway. |
-| Repo public before going live | Submit page | Met | `Basaltlabs-app/backdrop` is public. |
+| Repo public before going live | Submit page | Met | `getmote/backdrop` is public. |
 | Repo under 50 MiB archived, under 10,000 files; each plugin file under 5 MiB | Checklist, layout | Met | Archive is about 1.9 MB, 74 tracked files. Largest plugin file is `preview.png`, 291 KB. |
 | No symlinks, submodules, LFS, `.DS_Store`, `Thumbs.db` | Checklist, layout | Met | None found. |
 | `.gitattributes` has no attribute that rewrites file contents | Checklist, layout | Unclear | Root `.gitattributes` has `* text=auto eol=lf`. Line ending conversion may count as rewriting. If Validate stops with "Couldn't validate that repository", remove that line first (every file is already LF). |

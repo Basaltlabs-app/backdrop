@@ -11,7 +11,7 @@ From Anthropic's directory, once listed: add Backdrops from the plugins page on 
 run `/plugin directory` in Claude Code. From our marketplace:
 
 ```
-/plugin marketplace add Basaltlabs-app/backdrop
+/plugin marketplace add getmote/backdrop
 /plugin install backdrops@backdrop
 ```
 
@@ -107,7 +107,7 @@ No other plugin is involved, and it calls none.
 ## Support
 
 Help and bug reports: https://backdrop.dev/support, admin@backdrop.dev, or an issue at
-https://github.com/Basaltlabs-app/backdrop/issues. Report security problems privately to admin@backdrop.dev.
+https://github.com/getmote/backdrop/issues. Report security problems privately to admin@backdrop.dev.
 Privacy: https://backdrop.dev/privacy.
 
 MIT licensed. Made by BasaltLabs.

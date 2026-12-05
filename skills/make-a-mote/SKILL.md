@@ -7,7 +7,7 @@ description: Make a Backdrop Mote (.mote file), a small pixel companion with a f
 
 A Mote is a small pixel character that reacts to what Claude is doing: idle, working, waiting for the person, done,
 error, asleep. A `.mote` file holds it as PNG frames inside JSON. The full rules are in `spec/mote-format.md` in the
-Backdrop registry (github.com/Basaltlabs-app/backdrop). Read it first if you can.
+Backdrop registry (github.com/getmote/backdrop). Read it first if you can.
 
 ## Steps
 

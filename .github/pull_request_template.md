@@ -6,7 +6,7 @@ What this adds:
 - [ ] A theme: `themes/<your login>/<theme-id>.json`, pointing at a public repo and a full commit id
 - [ ] A line about me: `makers/<your login>.json`
 
-For a theme ([Creating a theme](https://github.com/Basaltlabs-app/backdrop/blob/main/docs/creating-a-theme.md)):
+For a theme ([Creating a theme](https://github.com/getmote/backdrop/blob/main/docs/creating-a-theme.md)):
 
 - [ ] The repo is public and the commit is on a branch or tag of it.
 - [ ] `preview.png` (16:10, at most 1 MB) is at the root of the repo at that commit and shows the theme as it looks.

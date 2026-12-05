@@ -5,7 +5,7 @@ verified. Nothing has been sent.
 
 ## Why we need it
 
-Validate on `Basaltlabs-app/backdrop` at `main` 5720e12, path `plugins/backdrops`, gave two blocking issues that no
+Validate on `getmote/backdrop` at `main` 5720e12, path `plugins/backdrops`, gave two blocking issues that no
 code change fixes:
 
 - "The directory accepts mods only from Verified organizations, and your organization isn't one."
@@ -52,8 +52,8 @@ Steps for the director:
 
 > BasaltLabs publishes Backdrops, animated backdrops for the Claude Desktop Code tab. It is a Claude Code mod: one
 > hooks module that sets the backdrop, draws an SVG scene and registers one command, `/backdrop`. We own backdrop.dev
-> (DNS on Cloudflare, mail at admin@backdrop.dev) and the GitHub organization Basaltlabs-app, which hosts the source
-> at github.com/Basaltlabs-app/backdrop under the MIT licence, in `plugins/backdrops`.
+> (DNS on Cloudflare, mail at admin@backdrop.dev) and the GitHub organization getmote, which hosts the source
+> at github.com/getmote/backdrop under the MIT licence, in `plugins/backdrops`.
 >
 > The plugin makes no network requests, reads no files and asks for no credentials. It keeps the chosen theme in its
 > own local plugin store, under a fingerprint of the project's folder path and under session ids. Its README lists

@@ -5,7 +5,7 @@ frosted glass over it. It is a Claude Code plugin that lives in your own public 
 a pull request here that adds one small file pointing at your repo, pinned to one commit. Once it is merged, anyone
 can install it with `/plugin`.
 
-The fastest start is the template: [Basaltlabs-app/backdrop-theme-template](https://github.com/Basaltlabs-app/backdrop-theme-template).
+The fastest start is the template: [getmote/backdrop-theme-template](https://github.com/getmote/backdrop-theme-template).
 It holds a working theme with one sample scene that already passes every check below.
 
 - [The path, start to finish](#the-path-start-to-finish)
@@ -230,7 +230,7 @@ claude plugin validate ./your-theme
 Then run the same check CI runs on your theme. Clone the registry next to your theme, not inside it:
 
 ```bash
-git clone https://github.com/Basaltlabs-app/backdrop.git backdrop-registry
+git clone https://github.com/getmote/backdrop.git backdrop-registry
 ```
 
 ```bash
@@ -268,7 +268,7 @@ Then add one file here, `themes/<your GitHub login>/<theme-id>.json`:
 
 The file name and the `command` must match the `name` in your `plugin.json` and the command your module answers.
 
-**On the GitHub website:** open [themes/](https://github.com/Basaltlabs-app/backdrop/tree/main/themes), choose
+**On the GitHub website:** open [themes/](https://github.com/getmote/backdrop/tree/main/themes), choose
 Add file, then Create new file, and name it `<your login>/<theme-id>.json`. GitHub makes a fork for you and offers to
 open a pull request.
 
@@ -319,14 +319,14 @@ pinned to your commit:
 People install it with:
 
 ```
-/plugin marketplace add Basaltlabs-app/backdrop
+/plugin marketplace add getmote/backdrop
 /plugin install night-train@backdrop
 ```
 
 or, on Claude Code 2.1.275 or later, in one line:
 
 ```
-/plugin install night-train --marketplace Basaltlabs-app/backdrop
+/plugin install night-train --marketplace getmote/backdrop
 ```
 
 and turn it on with `/night-train`. Claude Code installs your repo at the pinned commit. New commits in your repo
