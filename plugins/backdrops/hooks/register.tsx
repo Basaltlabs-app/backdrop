@@ -89,32 +89,28 @@ const THEMES: Theme[] = [
 
 /** A theme by id, title or alias, any case, spaces or dashes. */
 function themeNamed(name: string): Theme | undefined {
-  const key = name.trim().toLowerCase().replace(/\s+/g, ' ')
-  const dashed = key.replace(/ /g, '-')
-  return THEMES.find(t => t.id === dashed || t.title.toLowerCase() === key || t.names.includes(key))
+  const wanted = name.trim().toLowerCase().replace(/\s+/g, ' ')
+  const dashed = wanted.replace(/ /g, '-')
+  return THEMES.find(t => t.id === dashed || t.title.toLowerCase() === wanted || t.names.includes(wanted))
 }
 
 const themeOf = (id: unknown): Theme | undefined => (typeof id === 'string' ? THEMES.find(t => t.id === id) : undefined)
 const why = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-/** The engines this mod meets: the theme noun may be missing on older ones, which have ui.backdrop instead. */
+/** The engine as this mod uses it: `$.theme` sets and clears the backdrop. Typed here in case the declarations lag. */
 type AnyEngine = {
   theme?: { set(args: unknown): Promise<{ isDrawn: boolean }>; clear(): Promise<unknown> }
-  ui: {
-    log: EngineInterface['ui']['log']
-    backdrop?(args: { id: string; glass: Glass } | undefined): Promise<{ isDrawn: boolean }>
-  }
+  ui: { log: EngineInterface['ui']['log'] }
 }
 
-/** True where the engine lacks the call or refuses the shape as one it does not know: then the next way is tried. */
+/** True where the engine refuses the shape as one it does not know: then the next shape is tried. */
 function notThisWay(error: unknown): boolean {
   return error instanceof TypeError || (error instanceof Error && /does not know|unknown attribute/i.test(error.message))
 }
 
 /**
- * Sets a theme's backdrop by whichever call this engine takes. The newest engines read the scene's name as `scene`,
- * the ones before them as `id`; both are given first, as Anthropic's theme-examples does, then each alone, then the
- * older ui call. Each call is written out plainly in its own try.
+ * Sets a theme's backdrop. The newest engines read the scene's name as `scene`, the ones before them as `id`; both
+ * are given first, as Anthropic's theme-examples does, then each alone. Each call is written out plainly in its own try.
  */
 async function setBackdrop($: AnyEngine, t: Theme): Promise<{ isDrawn: boolean }> {
   try {
@@ -131,36 +127,22 @@ async function setBackdrop($: AnyEngine, t: Theme): Promise<{ isDrawn: boolean }
   } catch (error) {
     if (!notThisWay(error)) throw error
   }
-  try {
-    const older = { backdrop: { id: t.id, glass: t.glass } }
-    // @ts-expect-error An engine may lack this call: see AnyEngine.
-    return await $.theme.set(older)
-  } catch (error) {
-    if (!notThisWay(error)) throw error
-  }
-  const oldest = { id: t.id, glass: t.glass }
+  const older = { backdrop: { id: t.id, glass: t.glass } }
   // @ts-expect-error An engine may lack this call: see AnyEngine.
-  return await $.ui.backdrop(oldest)
+  return await $.theme.set(older)
 }
 
-/** Clears the backdrop by whichever call this engine has. */
+/** Clears the backdrop. */
 async function clearBackdrop($: AnyEngine): Promise<void> {
-  try {
-    // @ts-expect-error An engine may lack this call: see AnyEngine.
-    await $.theme.clear()
-    return
-  } catch (error) {
-    if (!notThisWay(error)) throw error
-  }
   // @ts-expect-error An engine may lack this call: see AnyEngine.
-  await $.ui.backdrop(undefined)
+  await $.theme.clear()
 }
 
-/** The key this session's own choice is kept under, or nothing where the engine gives no session id. */
-async function sessionKey($: EngineInterface): Promise<string | undefined> {
+/** The slot this session's own choice is kept under, or nothing where the engine gives no session id. */
+async function sessionSlot($: EngineInterface): Promise<string | undefined> {
   try {
     const id = await $.session.id()
-    return id ? `${SESSION_PREFIX}${id}` : undefined
+    return id ? SESSION_PREFIX + id : undefined
   } catch {
     return undefined
   }
@@ -183,28 +165,28 @@ function fingerprint(text: string): string {
   return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0')
 }
 
-/** This project's key, and the key 0.4.0 and before kept it under. */
-async function projectKeys($: EngineInterface): Promise<{ key: string; old: string }> {
+/** This project's slot, and the slot 0.4.0 and before kept it under. */
+async function projectSlots($: EngineInterface): Promise<{ slot: string; old: string }> {
   const root = await $.session.root()
-  return { key: `${PROJECT_PREFIX}${fingerprint(root)}`, old: `${OLD_PROJECT_PREFIX}${root}` }
+  return { slot: PROJECT_PREFIX + fingerprint(root), old: OLD_PROJECT_PREFIX + root }
 }
 
-/** The project's theme, moving a choice kept the old way to its fingerprint key on the way. */
+/** The project's theme, moving a choice kept the old way to its fingerprint slot on the way. */
 async function projectTheme($: EngineInterface): Promise<Theme | undefined> {
-  const { key, old } = await projectKeys($)
-  const t = themeOf(await $.store.get(key))
+  const { slot, old } = await projectSlots($)
+  const t = themeOf(await $.store.get(slot))
   if (t !== undefined) return t
   const kept = await $.store.get(old)
   if (kept === undefined) return undefined
   const moved = themeOf(kept)
-  if (moved !== undefined) await $.store.set(key, moved.id)
+  if (moved !== undefined) await $.store.set(slot, moved.id)
   await $.store.delete(old)
   return moved
 }
 
 /** What this session should show: its own choice where it made one (a theme or none), else its project's. */
 async function chosen($: EngineInterface): Promise<{ theme: Theme | undefined; scope: 'session' | 'project' | 'none' }> {
-  const own = await sessionKey($)
+  const own = await sessionSlot($)
   if (own !== undefined) {
     const kept = await $.store.get(own)
     if (typeof kept === 'object' && kept !== null && 'theme' in kept) {
@@ -218,15 +200,15 @@ async function chosen($: EngineInterface): Promise<{ theme: Theme | undefined; s
   return t === undefined ? { theme: undefined, scope: 'none' } : { theme: t, scope: 'project' }
 }
 
-/** Keeps this session's own choice; the key is written last so the store's order is the order of choosing. */
+/** Keeps this session's own choice; the slot is written last so the store's order is the order of choosing. */
 async function keepForSession($: EngineInterface, id: string | null): Promise<boolean> {
-  const own = await sessionKey($)
+  const own = await sessionSlot($)
   if (own === undefined) return false
   await $.store.delete(own)
   await $.store.set(own, { theme: id })
   try {
-    const keys = (await $.store.keys()).filter(k => k.startsWith(SESSION_PREFIX))
-    for (const old of keys.slice(0, Math.max(0, keys.length - SESSIONS_KEPT))) await $.store.delete(old)
+    const held = (await $.store.keys()).filter(k => k.startsWith(SESSION_PREFIX))
+    for (const old of held.slice(0, Math.max(0, held.length - SESSIONS_KEPT))) await $.store.delete(old)
   } catch {
     // Housekeeping only: the next choice tries again.
   }
@@ -293,10 +275,10 @@ export const register: Register = on => {
           return { text: kept ? 'Backdrop cleared for this session. The project keeps its theme.' : 'Backdrop cleared for now.' }
         }
         await clearBackdrop($)
-        const { key, old } = await projectKeys($)
-        await $.store.delete(key)
+        const { slot, old } = await projectSlots($)
+        await $.store.delete(slot)
         await $.store.delete(old)
-        const own = await sessionKey($)
+        const own = await sessionSlot($)
         if (own !== undefined) await $.store.delete(own)
         return { text: 'Backdrop cleared for this project.' }
       } catch (error) {
@@ -310,19 +292,19 @@ export const register: Register = on => {
     }
 
     try {
-      const set = await setBackdrop($, theme)
+      const shown = await setBackdrop($, theme)
       if (forSession) {
         const kept = await keepForSession($, theme.id)
         const said = kept ? `${theme.title} applied to this session only.` : `${theme.title} applied for now; this session has no id to keep it under.`
-        return { text: set.isDrawn === false ? `${said} ${UNSHOWN}` : said }
+        return { text: shown.isDrawn === false ? `${said} ${UNSHOWN}` : said }
       }
-      const { key, old } = await projectKeys($)
-      await $.store.set(key, theme.id)
+      const { slot, old } = await projectSlots($)
+      await $.store.set(slot, theme.id)
       await $.store.delete(old)
-      const own = await sessionKey($)
+      const own = await sessionSlot($)
       if (own !== undefined) await $.store.delete(own)
       const said = `${theme.title} applied to this project.`
-      return { text: set.isDrawn === false ? `${said} ${UNSHOWN}` : said }
+      return { text: shown.isDrawn === false ? `${said} ${UNSHOWN}` : said }
     } catch (error) {
       return { text: `${theme.title} could not be applied: ${why(error)}` }
     }

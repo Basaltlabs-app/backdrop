@@ -228,10 +228,10 @@ function grass(): { left: string; right: string; mid: string; deer: string; css:
     const h = 14 + 34 * rnd(i * 5 + 24) + 190 * edge ** 1.7 * rnd(i * 5 + 25) ** 0.7
     const lean = (rnd(i * 5 + 26) - 0.5 + 0.25 * side) * 0.32 * h
     const g = ink(P, 'land', y < VH - 20 ? 1 : 0)
-    const set = edge < 0.45 ? mid : side < 0 ? left : right
-    set.strokes.set(g, (set.strokes.get(g) ?? '') + blade(x, y, h, lean))
+    const bunch = edge < 0.45 ? mid : side < 0 ? left : right
+    bunch.strokes.set(g, (bunch.strokes.get(g) ?? '') + blade(x, y, h, lean))
     // A seed head on some of the tall ones: a thicker stroke down from the tip.
-    if (h > 100 && rnd(i * 5 + 27) < 0.4) set.heads += `M${Math.round(x + lean)} ${Math.round(y - h)}l${Math.round(-lean * 0.06)} 16`
+    if (h > 100 && rnd(i * 5 + 27) < 0.4) bunch.heads += `M${Math.round(x + lean)} ${Math.round(y - h)}l${Math.round(-lean * 0.06)} 16`
   }
   const pack = (s: Blades) =>
     `<g fill="none" stroke-width="${C}">${grouped(s.strokes, 'stroke')}</g>` +
@@ -300,15 +300,15 @@ function fireflies(): { back: string; front: string; css: string; defs: string }
     const pi = Math.floor(rnd(i * 7 + 4) * FLY_PERIODS.length)
     const fi = rnd(i * 7 + 5) < 0.55 ? 0 : rnd(i * 7 + 6) < 0.6 ? 1 : 2
     const period = FLY_PERIODS[pi] ?? 4.5
-    const key = `${pi}${fi}`
-    used.add(key)
+    const pair = `${pi}${fi}`
+    used.add(pair)
     const [dim, bright] = FLASHES[fi] ?? [[], []]
     const bd = delayFor(rnd(i * 7 + 8), period)
     const t = tickAt(bd, Math.round(period * FPS))
     // Off by default (see the style); one lit at T0 says so itself, for reduced motion.
     const use = (id: string, cls: string, on: boolean) =>
       `<use href="#${id}" x="${Math.round(x / C) * C}" y="${Math.round(y / C) * C}" class="${cls}" style="animation-delay:${bd}${on ? ';opacity:1' : ''}"/>`
-    const el = near ? use('fb', `b${key}`, isOn(dim, t)) + use('fa', `a${key}`, isOn(bright, t)) : use('ka', `b${key}`, isOn(dim, t))
+    const el = near ? use('fb', `b${pair}`, isOn(dim, t)) + use('fa', `a${pair}`, isOn(bright, t)) : use('ka', `b${pair}`, isOn(dim, t))
     const gi = i % DRIFT_GROUPS
     if (y < DEER_Y - 20) back[gi] += el
     else front[gi] += el
@@ -327,12 +327,12 @@ function fireflies(): { back: string; front: string; css: string; defs: string }
       })
       .join('')
   let css = `.fl use{opacity:0}`
-  for (const key of used) {
-    const period = FLY_PERIODS[Number(key[0])] ?? 4.5
+  for (const pair of used) {
+    const period = FLY_PERIODS[Number(pair[0])] ?? 4.5
     const n = Math.round(period * FPS)
-    const [dim, bright] = FLASHES[Number(key[1])] ?? [[], []]
-    css += blink(`b${key}`, n, dim) + blink(`a${key}`, n, bright)
-    css += `.b${key}{animation:b${key} ${period}s step-end infinite}.a${key}{animation:a${key} ${period}s step-end infinite}`
+    const [dim, bright] = FLASHES[Number(pair[1])] ?? [[], []]
+    css += blink(`b${pair}`, n, dim) + blink(`a${pair}`, n, bright)
+    css += `.b${pair}{animation:b${pair} ${period}s step-end infinite}.a${pair}{animation:a${pair} ${period}s step-end infinite}`
   }
   let wd = ''
   for (let j = 0; j <= 16; j++) {
