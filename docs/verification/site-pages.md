@@ -32,7 +32,8 @@ site, real paths need either a file per page (`docs/index.html`, ...) or a rewri
 
 Last updated 4 December 2026.
 
-Backdrop is made by BasaltLabs. This page covers the Backdrops plugin for Claude Code and this website.
+Backdrop is made by BasaltLabs. This page covers the Backdrops plugin for Claude Code, the Mote desktop app and this
+website.
 
 **The Backdrops plugin**
 
@@ -59,6 +60,29 @@ removes them.
 Two outside services see your visit, as with any website: Vercel, which hosts the site and keeps standard request
 logs (IP address, browser, the page asked for), and Google Fonts, which serves the typefaces and receives your IP
 address when a page loads. Links to GitHub take you to GitHub, under its own privacy policy.
+
+**Mote**
+
+Mote runs on your PC and never sends anything anywhere. It has no account, no analytics and no
+network code.
+
+What it keeps, all on your PC:
+
+- **Session status.** When Claude Code starts a session, gets a prompt, uses a tool, waits for
+  you, finishes or stops, Mote's hook writes one small file for that session in
+  `%USERPROFILE%\.backdrop\sessions`. It holds three things: the state (such as busy or waiting),
+  the session's id and the time. Your prompts, Claude's replies, file names, commands and
+  everything else Claude Code passes to the hook are read past and thrown away. The file is
+  deleted when the session ends, and any left over are deleted after a day.
+- **Settings.** Your character, Mote's position, and the lock and click-through options, in
+  `%USERPROFILE%\.backdrop\buddy-config.json`.
+- **Connection.** When you choose Connect to Claude Code, Mote registers its plugin with Claude
+  Code using Claude Code's own `claude plugin` commands, and notes that it did so. The portable
+  version also puts its hook there, in `%USERPROFILE%\.backdrop`.
+- **Start with Windows**, if you turn it on: a Windows startup entry for Mote.
+
+To remove it all, uninstall Mote (or delete `Mote.exe`), then delete `%USERPROFILE%\.backdrop`.
+To disconnect it from Claude Code, run `claude plugin uninstall backdrop-buddy@backdrop-buddy-local`.
 
 **Children**
 
@@ -87,6 +111,9 @@ Found a security problem? Report it privately to admin@backdrop.dev rather than 
 - *The scene doesn't move.* Reduced motion is probably on in your system settings. The scenes hold still then.
 - *I changed the theme, but another open session of the same project still shows the old one.* It picks up the change
   the next time it starts.
+- *Windows says "Windows protected your PC" when I open Mote.* Mote isn't code-signed yet, so Windows warns on first
+  run. Click More info, then Run anyway. For anything else with Mote, write to admin@backdrop.dev and tell us your
+  Windows version.
 - *How do I remove it?* `/backdrop off` clears the theme for the project. To remove the plugin, run
   `/plugin uninstall backdrops@backdrop`.
 
