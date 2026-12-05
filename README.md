@@ -29,7 +29,7 @@ a single SVG that moves by its own CSS. It runs no scripts and reads nothing fro
 In Claude Code:
 
 ```
-/plugin marketplace add Basaltlabs-app/backdrop
+/plugin marketplace add getmote/backdrop
 /plugin install backdrops@backdrop
 /backdrop still-pond
 ```
@@ -128,7 +128,7 @@ This repo is where Backdrop's community work is published: themes, and Motes, sm
 arrives by pull request, under your own GitHub login.
 
 - **A theme** is a Claude Code plugin in your own public repo. Start from the
-  [theme template](https://github.com/Basaltlabs-app/backdrop-theme-template), which already passes every check, and
+  [theme template](https://github.com/getmote/backdrop-theme-template), which already passes every check, and
   follow [Creating a theme](docs/creating-a-theme.md). To publish it, add `themes/<login>/<theme-id>.json`: a
   pointer to your repo, pinned to one commit.
 - **A Mote** is pictures only: square frames for each mood. Make one in Studio on [backdrop.dev](https://backdrop.dev)

@@ -5,7 +5,7 @@ word them differently, so read each question there before pasting.
 
 ## Source
 
-- Repository: `Basaltlabs-app/backdrop`
+- Repository: `getmote/backdrop`
 - Plugin path: `plugins/backdrops`
 - Branch or tag: `main` (or a release tag such as `backdrops--v0.4.0` made with `claude plugin tag --dry-run` first;
   a tag stays on its commit until moved, which gives tighter control over what the directory picks up)

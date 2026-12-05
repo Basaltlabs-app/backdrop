@@ -5,7 +5,7 @@ GitHub login:
 
 | What | Where | How to make it |
 | --- | --- | --- |
-| A theme | `themes/<login>/<theme-id>.json`, a pointer to your theme's own repo at one commit | [Creating a theme](docs/creating-a-theme.md), starting from the [template](https://github.com/Basaltlabs-app/backdrop-theme-template) |
+| A theme | `themes/<login>/<theme-id>.json`, a pointer to your theme's own repo at one commit | [Creating a theme](docs/creating-a-theme.md), starting from the [template](https://github.com/getmote/backdrop-theme-template) |
 | A Mote | `motes/<login>/<name>.mote`, a small pixel companion, pictures only | [The Mote format](spec/mote-format.md), or make one in Backdrop's Studio |
 | A line about you | `makers/<login>.json`, optional: `name`, `line`, `site` | By hand |
 

@@ -101,7 +101,7 @@ If this changes, we update this page and the date at the top. Questions: admin@b
 **Support**
 
 Something not working, or an idea? Write to admin@backdrop.dev, or open an issue at
-https://github.com/Basaltlabs-app/backdrop/issues. We read both.
+https://github.com/getmote/backdrop/issues. We read both.
 
 Found a security problem? Report it privately to admin@backdrop.dev rather than in a public issue.
 
@@ -135,7 +135,7 @@ behind the session window while you work.
 From Anthropic's plugin directory, once listed, or from our marketplace in Claude Code:
 
 ```
-/plugin marketplace add Basaltlabs-app/backdrop
+/plugin marketplace add getmote/backdrop
 /plugin install backdrops@backdrop
 ```
 
@@ -178,5 +178,5 @@ by its own CSS: it runs no scripts, makes no network requests and reads no files
 
 **Source**
 
-MIT licensed, at https://github.com/Basaltlabs-app/backdrop in `plugins/backdrops`. Help:
+MIT licensed, at https://github.com/getmote/backdrop in `plugins/backdrops`. Help:
 [support](https://backdrop.dev/support).
