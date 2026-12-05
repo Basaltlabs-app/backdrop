@@ -30,7 +30,7 @@ site, real paths need either a file per page (`docs/index.html`, ...) or a rewri
 
 **Privacy**
 
-Last updated 4 December 2026.
+Last updated 5 December 2026.
 
 Backdrop is made by BasaltLabs. This page covers the Backdrops plugin for Claude Code, the Mote desktop app and this
 website.
