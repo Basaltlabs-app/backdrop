@@ -56,7 +56,7 @@ Nothing. The plugin makes no network requests and sends nothing off your machine
 Code on your own computer, and each is listed under [Calls it makes](#calls-it-makes). Each scene is an SVG that moves
 by its own CSS: it runs no scripts and loads nothing.
 
-The session id is the one value that might look like it goes somewhere. It does not leave your machine: the plugin
+The session id might look like it goes somewhere. It does not leave your machine: the plugin
 reads it with `$.session.id` only to name an entry in its own local store, `session:` followed by the id, and that
 entry is kept by Claude Code on your computer. The project's folder path is read the same way, and only its
 fingerprint is stored. No other place receives either value.
