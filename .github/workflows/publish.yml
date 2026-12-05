@@ -16,12 +16,12 @@ jobs:
     steps:
       # Checked out with the publish deploy key, so the push below may bypass the rules on main
       # (pull requests and passing checks) that every other push must follow.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: main
           fetch-depth: 0
           ssh-key: ${{ secrets.PUBLISH_DEPLOY_KEY }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Build index.json and marketplace.json
