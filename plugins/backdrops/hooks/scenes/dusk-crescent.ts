@@ -325,7 +325,7 @@ function stars(): { css: string; body: string } {
     else {
       // A twinkling star is its dimmer ink with its brighter one over it, and the twinkle fades only the brighter
       // one: the blend stays between two star inks and never reaches the sky's (a star dimmed over the sky would
-      // pass through the deepest blue and show as a dark cell).
+      // dip to the deepest blue on the way and show as a dark cell).
       const dim = Math.min(3, tier + 1)
       steady[dim] += at
       const list = tw[g]
