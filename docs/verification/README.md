@@ -17,6 +17,24 @@ backdrop.dev is in `site-pages.md`; the pages are not live until the site is dep
 The steps and gap list below are the original research; where they say `plugins/backdrop` or a pending choice, the
 status above wins.
 
+## Portal Validate, 2026-12-05 (main 5720e12)
+
+"2 blocking issues to fix, plus 4 will be refused, 4 warnings". The CLI's `--profile directory --strict` passes and
+reproduces none of them: it applies none of the directory's rules for hooks modules. What `directory-fixes` (0.4.1)
+does about each:
+
+| Portal finding | Change |
+| --- | --- |
+| Blocking: mods only from Verified organizations | None possible in code. Request verified: `request-verified.md`. |
+| Blocking: scripts and restricted files only from Verified organizations | Same. |
+| Refused: say what the mod sends and where, and what an unknown call does | README: What it sends (nothing), and Calls it makes, one row per engine call, `$.ui.backdrop` explained. |
+| Refused: ask for the value through `userConfig` instead of reading it from the machine | Project choices are kept under a fingerprint of the folder path, not the path; 0.4.0 entries move on first read. README says what it reads (project folder, session id) and that it asks for no value. If the portal still flags `$.session.root`, appeal: no user value fits a `userConfig`. |
+| Refused: two more, text lost | Unknown. Rerun Validate and copy each finding with its file. |
+| Warning: a field in `plugin.json` it doesn't know | Most likely `icon`: removed, see next row. If it persists, the per-file detail names the field. |
+| Warning: move the icon to `.claude-plugin/icon.png` | Moved. The CLI's own rule finds `.claude-plugin/icon.png` without an `icon` field (square PNG or JPEG, 512 to 2048 px, under 2 MB; ours is 512 px, 26 KB). It can become the listing icon only once, at the first save or submit. |
+| Warning: say what the hook does | README: Hooks, one line per event. |
+| Warning: if the call comes from another plugin, name it | README: the `Backdrop` render request comes from Claude Desktop, the hook draws only for `backdrops`, no other plugin is involved. |
+
 ## Short answer
 
 Backdrops can be listed. Anthropic's directory takes plugin bundles from any paid Claude plan through the developer

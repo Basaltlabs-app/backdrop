@@ -18,14 +18,11 @@ again. Both were prepared on `directory-prep` (0.4.0).
 ## Data handling
 
 **Does the plugin read or store personal data?**
-It stores no personal data on any server. On the user's own machine, in the plugin's local store, it keeps the name
-of the theme chosen for each project, keyed by the project's folder path, and for up to 200 recent sessions, keyed by
-session id. A folder path can contain the computer's user name. It reads nothing else: no files, no conversation
-content, no environment.
-
-(Director call: answer "No" with this explanation, or "Yes, minimal and local" with the same explanation. The second
-is the safer reading. An engineering option that removes the question: key projects by a hash of the path instead of
-the path itself.)
+No. It stores nothing on any server. On the user's own machine, in the plugin's local store, it keeps the name of
+the theme chosen for each project, under a 16-character fingerprint of the project's folder path (from 0.4.1; the
+path itself is not stored), and for sessions where the user adds `session` to the command, under the session id, up
+to 200. It reads the session's project folder (only to make the fingerprint) and session id, and nothing else: no
+files, no conversation content, no environment, no credentials.
 
 **Does it send data to services other than its declared connectors?**
 No. It declares no connectors and makes no network requests. `claude plugin validate` lists no `$.http`, `$.fs`,
@@ -71,17 +68,8 @@ all a reviewer needs. Needs Claude Desktop with mods (Claude Code 2.1.286 or lat
 
 ## Organization Verified request
 
-Portal, Submissions, Help and appeals, Request verified. Needs a paid plan and a proven domain. Draft text:
-
-> BasaltLabs publishes Backdrops, a draw-only Claude Code mod that sets animated backdrops in the Claude Desktop Code
-> tab. We own backdrop.dev (DNS on Cloudflare, mail on Proton at admin@backdrop.dev) and the GitHub organization
-> Basaltlabs-app, which hosts the plugin's public source at github.com/Basaltlabs-app/backdrop under the MIT licence.
-> The plugin makes no network requests and reads no files; its only stored data is the chosen theme per project and
-> session, kept locally. We review every theme in our own marketplace before it is listed. We would like Verified
-> status for the organization so users can tell our listings are ours.
-
-Before sending: confirm the domain proof step (likely a DNS TXT record from claude.ai identity settings) and that
-every claim above is still true. "We review every theme" must match what the marketplace's CI and review actually do.
+Now required: Validate blocks mods and code files from organizations that aren't Verified. The request text, the
+steps and what we know about proving backdrop.dev are in `request-verified.md`.
 
 ## Contacts if stuck
 

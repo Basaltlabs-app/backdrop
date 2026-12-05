@@ -50,15 +50,52 @@ Backdrops is a Claude Code mod. The scene draws behind the session window in the
 message has been sent in the session. The terminal, claude.ai chat and Cowork draw no backdrop. With reduced motion
 turned on in your system settings, the scenes hold still.
 
-## What it does and what it keeps
+## What it sends
 
-It registers one command, `/backdrop`, sets the backdrop and draws the scene you chose. Each scene is an SVG that
-moves by its own CSS: it runs no scripts, makes no network requests and reads no files.
+Nothing. The plugin makes no network requests and sends nothing off your machine. Every call it makes goes to Claude
+Code on your own computer, and each is listed under [Calls it makes](#calls-it-makes). Each scene is an SVG that moves
+by its own CSS: it runs no scripts and loads nothing.
 
-To remember your choice, the plugin uses its own store on your machine. It keeps the theme name for each project,
-keyed by the project's folder path, and for each session where you add `session` to the command, keyed by session id
-(up to 200, oldest deleted first). Nothing leaves your machine. `/backdrop off` deletes the project's entry and the
-current session's.
+## What it reads and keeps
+
+It reads two things from Claude Code: the session's project folder and the session's id. It asks you for no value
+and reads no files, settings, environment variables or credentials.
+
+To remember your choice, it uses its own plugin store on your machine:
+
+- for a project: the theme's name, under a 16-character fingerprint of the project's folder path. The path itself is
+  not stored. Version 0.4.0 stored the path; such an entry is moved to the fingerprint the first time it is read.
+- for a session where you add `session` to the command: the theme's name, or that the session has none, under the
+  session's id. Up to 200 sessions, the oldest deleted first.
+
+`/backdrop off` deletes the project's entry and the current session's.
+
+## Hooks
+
+Its hooks module, `hooks/register.tsx`, answers three events:
+
+- `session.start`: registers the `/backdrop` command and, if this project or session has a saved theme, sets that
+  backdrop.
+- `command.run` for `backdrop`: handles `/backdrop <name>`, `list` and `off`, sets or clears the backdrop and saves
+  the choice.
+- `ui.render` for the `Backdrop` component: when Claude Desktop asks this plugin for its backdrop, returns the
+  scene's SVG. The request comes from Claude Desktop itself, not from another plugin, and the hook draws only when
+  the request names this plugin (`backdrops`); any other request is passed on untouched.
+
+## Calls it makes
+
+| Call | What it does |
+| --- | --- |
+| `$.command.register` | Adds the `/backdrop` command. |
+| `$.theme.set`, `$.theme.clear` | Set or clear this session's backdrop: the scene's name and its frosted-glass settings. |
+| `$.ui.backdrop` | The same as `$.theme.set` and `$.theme.clear`, on older Claude Code versions. Tried only when `$.theme` is missing or does not take the backdrop. |
+| `$.ui.resolve` | Gets the `Svg` element Claude Desktop draws the scene with. |
+| `$.session.root` | The session's project folder, used only to make the project's fingerprint. |
+| `$.session.id` | The session's id, the key for a session-only choice. |
+| `$.store.get`, `set`, `delete`, `keys` | The plugin's own local store, described above. |
+| `$.ui.log` | Writes to Claude Code's debug log if the command can't be registered or a theme can't be set at start. |
+
+No other plugin is involved, and it calls none.
 
 ## Troubleshooting
 
