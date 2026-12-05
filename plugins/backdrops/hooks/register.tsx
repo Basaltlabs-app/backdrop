@@ -4,7 +4,8 @@
 // only). The choice is kept, so the next session of the project starts the way you left it.
 //
 // The module only draws: it sets a backdrop, draws its scene, registers one command and keeps the choice in its
-// own store. Scenes are SVG strings animated by their own CSS: no scripts, no network, nothing read from your machine.
+// own store, under a fingerprint of the project's folder path and the session id. Scenes are SVG strings animated by
+// their own CSS: no scripts, no network, no files read.
 import type { EngineInterface, Register } from 'claude-code'
 
 import { COASTAL } from './scenes/coastal'
@@ -16,7 +17,10 @@ import { STILL_POND } from './scenes/still-pond'
 import { SUMMER, SUMMER_GLASS } from './scenes/summer'
 
 const PLUGIN = 'backdrops'
-const PROJECT_PREFIX = 'project:'
+// A project's choice is kept under a fingerprint of its folder path, never the path. 0.4.0 and before kept the path
+// itself under OLD_PROJECT_PREFIX; such an entry moves to the fingerprint the first time it is read.
+const PROJECT_PREFIX = 'project#'
+const OLD_PROJECT_PREFIX = 'project:'
 const SESSION_PREFIX = 'session:'
 // How many sessions' own choices the store keeps; past it, the one written longest ago goes.
 const SESSIONS_KEPT = 200
@@ -162,7 +166,41 @@ async function sessionKey($: EngineInterface): Promise<string | undefined> {
   }
 }
 
-const projectKey = async ($: EngineInterface) => `${PROJECT_PREFIX}${await $.session.root()}`
+/**
+ * 16 hex digits from a string, one way: cyrb53's mixing (bryc, public domain) carried to 64 bits. It only keeps
+ * projects apart in the store; it is not meant to hide a path from someone who already guesses it.
+ */
+function fingerprint(text: string): string {
+  let h1 = 0xdeadbeef
+  let h2 = 0x41c6ce57
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i)
+    h1 = Math.imul(h1 ^ c, 2654435761)
+    h2 = Math.imul(h2 ^ c, 1597334677)
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909)
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909)
+  return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0')
+}
+
+/** This project's key, and the key 0.4.0 and before kept it under. */
+async function projectKeys($: EngineInterface): Promise<{ key: string; old: string }> {
+  const root = await $.session.root()
+  return { key: `${PROJECT_PREFIX}${fingerprint(root)}`, old: `${OLD_PROJECT_PREFIX}${root}` }
+}
+
+/** The project's theme, moving a choice kept the old way to its fingerprint key on the way. */
+async function projectTheme($: EngineInterface): Promise<Theme | undefined> {
+  const { key, old } = await projectKeys($)
+  const t = themeOf(await $.store.get(key))
+  if (t !== undefined) return t
+  const kept = await $.store.get(old)
+  if (kept === undefined) return undefined
+  const moved = themeOf(kept)
+  if (moved !== undefined) await $.store.set(key, moved.id)
+  await $.store.delete(old)
+  return moved
+}
 
 /** What this session should show: its own choice where it made one (a theme or none), else its project's. */
 async function chosen($: EngineInterface): Promise<{ theme: Theme | undefined; scope: 'session' | 'project' | 'none' }> {
@@ -176,7 +214,7 @@ async function chosen($: EngineInterface): Promise<{ theme: Theme | undefined; s
       if (t !== undefined) return { theme: t, scope: 'session' }
     }
   }
-  const t = themeOf(await $.store.get(await projectKey($)))
+  const t = await projectTheme($)
   return t === undefined ? { theme: undefined, scope: 'none' } : { theme: t, scope: 'project' }
 }
 
@@ -255,7 +293,9 @@ export const register: Register = on => {
           return { text: kept ? 'Backdrop cleared for this session. The project keeps its theme.' : 'Backdrop cleared for now.' }
         }
         await clearBackdrop($)
-        await $.store.delete(await projectKey($))
+        const { key, old } = await projectKeys($)
+        await $.store.delete(key)
+        await $.store.delete(old)
         const own = await sessionKey($)
         if (own !== undefined) await $.store.delete(own)
         return { text: 'Backdrop cleared for this project.' }
@@ -276,7 +316,9 @@ export const register: Register = on => {
         const said = kept ? `${theme.title} applied to this session only.` : `${theme.title} applied for now; this session has no id to keep it under.`
         return { text: set.isDrawn === false ? `${said} ${UNSHOWN}` : said }
       }
-      await $.store.set(await projectKey($), theme.id)
+      const { key, old } = await projectKeys($)
+      await $.store.set(key, theme.id)
+      await $.store.delete(old)
       const own = await sessionKey($)
       if (own !== undefined) await $.store.delete(own)
       const said = `${theme.title} applied to this project.`

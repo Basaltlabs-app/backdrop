@@ -40,13 +40,15 @@ website.
 The plugin draws an animated scene behind the Claude Desktop session window. To remember which theme you picked, it
 writes to its own store on your computer, which Claude Code keeps for each plugin:
 
-- for each project you set a theme in: the project's folder path and the theme's name
+- for each project you set a theme in: the theme's name, under a 16-character fingerprint of the project's folder
+  path. The path itself is not kept. (Version 0.4.0 kept the path; the plugin moves such an entry to the fingerprint
+  the first time it reads it.)
 - for each session where you add `session` to the command, to set or clear a theme for that session only: the
   session's id and the theme's name, or that the session has none. It keeps up to 200 such sessions and deletes the
   oldest as new ones are written.
 
-That is all it keeps. A folder path can contain your computer's user name. The plugin sends nothing anywhere: it makes
-no network requests, reads no files and sees nothing of your conversations. BasaltLabs receives no data from it.
+That is all it keeps. The plugin sends nothing anywhere: it makes no network requests, reads no files and sees
+nothing of your conversations. BasaltLabs receives no data from it.
 
 `/backdrop off` in a project deletes that project's entry and the current session's. Entries for other sessions stay
 until newer ones take their place.
